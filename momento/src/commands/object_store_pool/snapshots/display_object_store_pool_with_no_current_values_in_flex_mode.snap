@@ -1,0 +1,19 @@
+---
+source: momento/src/commands/object_store_pool/display.rs
+expression: response.to_string()
+---
+Name: hello world
+ID: osp-1a2b3c4d
+Status: creating
+Flex Provisioning:
+- Capacity: 32..128 GiB
+- Replicas: 1..2 per shard
+- Family: foo_bar
+- Availability Zones: use1-az1, use1-az2
+Diagnostics:
+- something_something
+  state: active
+  message: Something's wrong
+- something_else
+Additional details:
+- answer: 42

@@ -280,7 +280,7 @@ pub enum CapacityPoolCommand {
     List {},
 
     #[command(
-        about = "List pool configurations & types that are available for your account and cell/endpoint"
+        about = "List capacity pool configurations & types that are available for your account and cell/endpoint"
     )]
     Discover {
         #[command(subcommand)]
@@ -290,9 +290,9 @@ pub enum CapacityPoolCommand {
 
 #[derive(Debug, Parser, Clone)]
 pub enum CapacityPoolDiscoverCommand {
-    #[command(about = "List the flex-mode capacity families available to you")]
+    #[command(about = "List the capacity families available for your flex-mode capacity pools")]
     Families {},
 
-    #[command(about = "List the explicit-mode instance types available to you")]
+    #[command(about = "List the instance types available for your explicit-mode capacity pools")]
     InstanceTypes {},
 }

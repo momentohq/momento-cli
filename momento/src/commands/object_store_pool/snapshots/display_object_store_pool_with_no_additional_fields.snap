@@ -1,0 +1,17 @@
+---
+source: momento/src/commands/object_store_pool/display.rs
+expression: response.to_string()
+---
+Name: hello world
+ID: osp-1a2b3c4d
+Status: creating
+Cluster Provisioning:
+- EC2 Instance Type: r7g.xlarge
+- Shard Count: 3
+- Replicas: 1 per shard
+- Availability Zones: usw2-az1
+Diagnostics:
+- something_something
+  state: active
+  message: Something's wrong
+- something_else
