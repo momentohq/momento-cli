@@ -94,7 +94,8 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         .await?
                     }
                     momento_cli_opts::AuthenticatedApiKeyCommand::Describe { id } => {
-                        commands::api_key::key_cli::describe_key(mga_endpoint, auth_token, id).await?
+                        commands::api_key::key_cli::describe_key(mga_endpoint, auth_token, id)
+                            .await?
                     }
                     momento_cli_opts::AuthenticatedApiKeyCommand::Revoke { id } => {
                         commands::api_key::key_cli::revoke_key(mga_endpoint, auth_token, id).await?
@@ -155,10 +156,7 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                     )
                     .await?
                 }
-                momento_cli_opts::CustomRoleCommand::Describe {
-                    id,
-                    name,
-                } => {
+                momento_cli_opts::CustomRoleCommand::Describe { id, name } => {
                     let selector = determine_role_selector(id, name)?;
                     commands::custom_role::role_cli::describe_role(
                         mga_endpoint,
@@ -231,7 +229,13 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                     let cache_name = cache_name
                         .or(cache_name_flag)
                         .expect("The argument group guarantees 1 or the other");
-                    commands::cache::cache_cli::set_default_cache(client, &args.profile, cache_name.clone(), ttl_seconds).await?;
+                    commands::cache::cache_cli::set_default_cache(
+                        client,
+                        &args.profile,
+                        cache_name.clone(),
+                        ttl_seconds,
+                    )
+                    .await?;
                     debug!("set default legacy cache {cache_name} with TTL {ttl_seconds}")
                 }
                 momento_cli_opts::CacheCommand::Delete {
@@ -272,7 +276,8 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         "--cache",
                         cache_name,
                         cache_name_flag_for_backward_compatibility,
-                    ).await?;
+                    )
+                    .await?;
                     let key = key
                         .or(key_flag)
                         .expect("The argument group guarantees 1 or the other");
@@ -299,16 +304,12 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         "--cache",
                         cache_name,
                         cache_name_flag_for_backward_compatibility,
-                    ).await?;
+                    )
+                    .await?;
                     let key = key
                         .or(key_flag)
                         .expect("The argument group guarantees 1 or the other");
-                    commands::cache::cache_cli::get(
-                        client,
-                        cache_name,
-                        key,
-                    )
-                    .await?;
+                    commands::cache::cache_cli::get(client, cache_name, key).await?;
                 }
                 momento_cli_opts::CacheCommand::DeleteItem {
                     cache_name,
@@ -321,16 +322,12 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         "--cache",
                         cache_name,
                         cache_name_flag_for_backward_compatibility,
-                    ).await?;
+                    )
+                    .await?;
                     let key = key
                         .or(key_flag)
                         .expect("The argument group guarantees 1 or the other");
-                    commands::cache::cache_cli::delete_key(
-                        client,
-                        cache_name,
-                        key,
-                    )
-                    .await?;
+                    commands::cache::cache_cli::delete_key(client, cache_name, key).await?;
                 }
             }
         }
@@ -349,24 +346,16 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                     topic,
                     value,
                 } => {
-                    let cache_name = determine_cache_name(
-                        &args.profile,
-                        "--cache",
-                        cache_name,
-                        None,
-                    ).await?;
+                    let cache_name =
+                        determine_cache_name(&args.profile, "--cache", cache_name, None).await?;
                     client
                         .publish(cache_name, topic, value)
                         .await
                         .map_err(Into::<CliError>::into)?;
                 }
                 momento_cli_opts::TopicCommand::Subscribe { cache_name, topic } => {
-                    let cache_name = determine_cache_name(
-                        &args.profile,
-                        "--cache",
-                        cache_name,
-                        None,
-                    ).await?;
+                    let cache_name =
+                        determine_cache_name(&args.profile, "--cache", cache_name, None).await?;
                     let subscription = client.subscribe(cache_name, topic).await.map_err(|e| {
                         CliError::new(format!(
                             "the subscription ended without receiving any values: {e:?}"
@@ -402,12 +391,18 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
             } => commands::account::signup_decommissioned().await?,
         },
         momento_cli_opts::Subcommand::Preview { operation } => match operation {
-            PreviewCommand::Pool(_) => return Err(CliError::new(
-                "Momento Cache capacity pools have been released! 🎉 Please use `momento pool` without the `preview`."
-            )),
-            PreviewCommand::Database(_) => return Err(CliError::new(
-                "Momento Cache databases have been released! 🎉 Please use `momento database` without the `preview`."
-            )),
+            PreviewCommand::Pool(_) => {
+                return Err(CliError::new(
+                    "Momento Cache capacity pools have been released! 🎉 \
+                     Please use `momento pool` without the `preview`.",
+                ))
+            }
+            PreviewCommand::Database(_) => {
+                return Err(CliError::new(
+                    "Momento Cache databases have been released! 🎉 \
+                     Please use `momento database` without the `preview`.",
+                ))
+            }
             PreviewCommand::CloudLinter {
                 region,
                 enable_ddb_ttl_check,
@@ -457,12 +452,9 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         disable_metrics,
                         remove_metrics_config,
                     } => {
-                        let cache_name = determine_cache_name(
-                            &args.profile,
-                            "--cache-name",
-                            cache_name,
-                            None,
-                        ).await?;
+                        let cache_name =
+                            determine_cache_name(&args.profile, "--cache-name", cache_name, None)
+                                .await?;
                         let wasm_source = determine_wasm_source(
                             wasm_file,
                             id_uploaded_wasm,
@@ -494,12 +486,9 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         disable_metrics,
                         remove_metrics_config,
                     } => {
-                        let cache_name = determine_cache_name(
-                            &args.profile,
-                            "--cache-name",
-                            cache_name,
-                            None,
-                        ).await?;
+                        let cache_name =
+                            determine_cache_name(&args.profile, "--cache-name", cache_name, None)
+                                .await?;
                         let new_version =
                             determine_current_function_version(pin_version, use_latest_version);
                         let metrics_change = determine_function_metrics_config_change(
@@ -538,12 +527,9 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         headers,
                         path,
                     } => {
-                        let cache_name = determine_cache_name(
-                            &args.profile,
-                            "--cache-name",
-                            cache_name,
-                            None,
-                        ).await?;
+                        let cache_name =
+                            determine_cache_name(&args.profile, "--cache-name", cache_name, None)
+                                .await?;
                         commands::functions::function_cli::invoke_function(
                             api_endpoint,
                             auth_token,
@@ -559,12 +545,9 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         .await?
                     }
                     momento_cli_opts::FunctionCommand::ListFunctions { cache_name } => {
-                        let cache_name = determine_cache_name(
-                            &args.profile,
-                            "--cache-name",
-                            cache_name,
-                            None,
-                        ).await?;
+                        let cache_name =
+                            determine_cache_name(&args.profile, "--cache-name", cache_name, None)
+                                .await?;
                         commands::functions::function_cli::list_functions(client, cache_name)
                             .await?
                     }
@@ -581,171 +564,162 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                 }
             }
         },
-        momento_cli_opts::Subcommand::Pool{api_key, endpoint, operation} => {
+        momento_cli_opts::Subcommand::Pool {
+            api_key,
+            endpoint,
+            operation,
+        } => {
             let creds = get_creds_for_profile(&args.profile).await?;
             let credential_provider = creds.override_and_authenticate(api_key, endpoint)?;
 
             let api_endpoint = credential_provider.cache_http_endpoint().to_string();
             let auth_token = credential_provider.auth_token().to_string();
+            match operation {
+                momento_cli_opts::CapacityPoolCommand::Create {
+                    name,
+                    instance_type,
+                    shard_count,
+                    reserved_memory_percent,
+                    replicas_per_shard,
+                    capacity_gib,
+                    zones,
+                    family,
+                    metrics_iam_role,
+                    metrics_aws_region,
+                    disable_metrics,
+                } => {
+                    let provisioning = determine_provisioning_create(
+                        instance_type,
+                        shard_count,
+                        replicas_per_shard,
+                        capacity_gib,
+                        family,
+                        zones,
+                        reserved_memory_percent,
+                    )?;
+                    let metrics_config = determine_metrics_config(
+                        metrics_iam_role,
+                        metrics_aws_region,
+                        disable_metrics,
+                    )?;
+                    commands::capacity_pool::pool_cli::create_pool(
+                        api_endpoint,
+                        auth_token,
+                        name,
+                        provisioning,
+                        metrics_config,
+                    )
+                    .await?
+                }
+                momento_cli_opts::CapacityPoolCommand::GetStatus { name } => {
+                    commands::capacity_pool::pool_cli::get_status(api_endpoint, auth_token, name)
+                        .await?
+                }
+                momento_cli_opts::CapacityPoolCommand::Describe { name } => {
+                    commands::capacity_pool::pool_cli::describe_pool(api_endpoint, auth_token, name)
+                        .await?
+                }
+                momento_cli_opts::CapacityPoolCommand::Update {
+                    name,
+                    instance_type,
+                    shard_count,
+                    reserved_memory_percent,
+                    default_reserved_memory,
+                    replicas_per_shard,
+                    capacity_gib,
+                    zones,
+                    family_name,
+                    default_family,
+                    metrics_iam_role,
+                    metrics_aws_region,
+                    default_metrics_aws_region,
+                    disable_metrics,
+                    remove_metrics_config,
+                } => {
+                    let metrics_config_inputs = determine_metrics_config_update(
+                        metrics_iam_role,
+                        metrics_aws_region,
+                        default_metrics_aws_region,
+                        disable_metrics,
+                        remove_metrics_config,
+                    )?;
+                    let family = determine_family_update(family_name, default_family);
+                    let reserved_memory_percent = determine_reserved_memory_update(
+                        reserved_memory_percent,
+                        default_reserved_memory,
+                    );
+                    if instance_type.is_none()
+                        && shard_count.is_none()
+                        && reserved_memory_percent.is_none()
+                        && replicas_per_shard.is_none()
+                        && capacity_gib.is_none()
+                        && zones.is_empty()
+                        && family.is_none()
+                        && metrics_config_inputs.is_none()
+                    {
+                        return Err(missing_pool_update_args());
+                    }
+                    let existing_pool = commands::capacity_pool::pool_cli::fetch_pool(
+                        api_endpoint.clone(),
+                        auth_token.clone(),
+                        name.clone(),
+                    )
+                    .await?;
+                    let provisioning_mode = existing_pool.provisioning.mode();
+                    let provisioning_update = determine_provisioning_update(
+                        provisioning_mode,
+                        instance_type,
+                        shard_count,
+                        replicas_per_shard,
+                        capacity_gib,
+                        family,
+                        zones,
+                        reserved_memory_percent,
+                    )?;
+                    let metrics_config = determine_metrics_config_update_with_defaults(
+                        metrics_config_inputs,
+                        existing_pool.metrics_config,
+                        default_metrics_aws_region,
+                    )?;
+                    commands::capacity_pool::pool_cli::update_pool(
+                        api_endpoint,
+                        auth_token,
+                        name,
+                        provisioning_mode,
+                        provisioning_update,
+                        metrics_config,
+                    )
+                    .await?
+                }
+                momento_cli_opts::CapacityPoolCommand::Delete { name } => {
+                    commands::capacity_pool::pool_cli::delete_pool(api_endpoint, auth_token, name)
+                        .await?
+                }
+                momento_cli_opts::CapacityPoolCommand::List {} => {
+                    commands::capacity_pool::pool_cli::list_pools(api_endpoint, auth_token).await?
+                }
+                momento_cli_opts::CapacityPoolCommand::Discover { operation } => {
+                    let sdk_endpoint = shorten_to_sdk_endpoint(&api_endpoint); // TODO return from SDK instead, like .cache_http_endpoint()
+                    console_info!("Discovering at {sdk_endpoint} under your account...");
                     match operation {
-                        momento_cli_opts::CapacityPoolCommand::Create {
-                            name,
-                            instance_type,
-                            shard_count,
-                            reserved_memory_percent,
-                            replicas_per_shard,
-                            capacity_gib,
-                            zones,
-                            family,
-                            metrics_iam_role,
-                            metrics_aws_region,
-                            disable_metrics,
-                        } => {
-                            let provisioning = determine_provisioning_create(
-                                instance_type,
-                                shard_count,
-                                replicas_per_shard,
-                                capacity_gib,
-                                family,
-                                zones,
-                                reserved_memory_percent,
-                            )?;
-                            let metrics_config = determine_metrics_config(
-                                metrics_iam_role,
-                                metrics_aws_region,
-                                disable_metrics,
-                            )?;
-                            commands::capacity_pool::pool_cli::create_pool(
+                        momento_cli_opts::CapacityPoolDiscoverCommand::Families {} => {
+                            commands::capacity_pool::pool_cli::discover_families(
                                 api_endpoint,
                                 auth_token,
-                                name,
-                                provisioning,
-                                metrics_config,
                             )
                             .await?
                         }
-                        momento_cli_opts::CapacityPoolCommand::GetStatus { name } => {
-                            commands::capacity_pool::pool_cli::get_status(
+                        momento_cli_opts::CapacityPoolDiscoverCommand::InstanceTypes {} => {
+                            commands::capacity_pool::pool_cli::discover_instance_types(
                                 api_endpoint,
                                 auth_token,
-                                name,
                             )
                             .await?
-                        }
-                        momento_cli_opts::CapacityPoolCommand::Describe { name } => {
-                            commands::capacity_pool::pool_cli::describe_pool(
-                                api_endpoint,
-                                auth_token,
-                                name,
-                            )
-                            .await?
-                        }
-                        momento_cli_opts::CapacityPoolCommand::Update {
-                            name,
-                            instance_type,
-                            shard_count,
-                            reserved_memory_percent,
-                            default_reserved_memory,
-                            replicas_per_shard,
-                            capacity_gib,
-                            zones,
-                            family_name,
-                            default_family,
-                            metrics_iam_role,
-                            metrics_aws_region,
-                            default_metrics_aws_region,
-                            disable_metrics,
-                            remove_metrics_config,
-                        } => {
-                            let metrics_config_inputs = determine_metrics_config_update(
-                                metrics_iam_role,
-                                metrics_aws_region,
-                                default_metrics_aws_region,
-                                disable_metrics,
-                                remove_metrics_config,
-                            )?;
-                            let family = determine_family_update(family_name, default_family);
-                            let reserved_memory_percent = determine_reserved_memory_update(
-                                reserved_memory_percent,
-                                default_reserved_memory,
-                            );
-                            if instance_type.is_none()
-                                && shard_count.is_none()
-                                && reserved_memory_percent.is_none()
-                                && replicas_per_shard.is_none()
-                                && capacity_gib.is_none()
-                                && zones.is_empty()
-                                && family.is_none()
-                                && metrics_config_inputs.is_none()
-                            {
-                                return Err(missing_pool_update_args());
-                            }
-                            let existing_pool = commands::capacity_pool::pool_cli::fetch_pool(
-                                api_endpoint.clone(),
-                                auth_token.clone(),
-                                name.clone(),
-                            )
-                            .await?;
-                            let provisioning_mode = existing_pool.provisioning.mode();
-                            let provisioning_update = determine_provisioning_update(
-                                provisioning_mode,
-                                instance_type,
-                                shard_count,
-                                replicas_per_shard,
-                                capacity_gib,
-                                family,
-                                zones,
-                                reserved_memory_percent,
-                            )?;
-                            let metrics_config = determine_metrics_config_update_with_defaults(
-                                metrics_config_inputs,
-                                existing_pool.metrics_config,
-                                default_metrics_aws_region,
-                            )?;
-                            commands::capacity_pool::pool_cli::update_pool(
-                                api_endpoint,
-                                auth_token,
-                                name,
-                                provisioning_mode,
-                                provisioning_update,
-                                metrics_config,
-                            )
-                            .await?
-                        }
-                        momento_cli_opts::CapacityPoolCommand::Delete { name } => {
-                            commands::capacity_pool::pool_cli::delete_pool(
-                                api_endpoint,
-                                auth_token,
-                                name,
-                            )
-                            .await?
-                        }
-                        momento_cli_opts::CapacityPoolCommand::List {} => {
-                            commands::capacity_pool::pool_cli::list_pools(api_endpoint, auth_token)
-                                .await?
-                        }
-                        momento_cli_opts::CapacityPoolCommand::Discover { operation } => {
-                            let sdk_endpoint = shorten_to_sdk_endpoint(&api_endpoint); // TODO return from SDK instead, like .cache_http_endpoint()
-                            console_info!("Discovering at {sdk_endpoint} under your account...");
-                            match operation {
-                                momento_cli_opts::CapacityPoolDiscoverCommand::Families {} => {
-                                    commands::capacity_pool::pool_cli::discover_families(
-                                        api_endpoint,
-                                        auth_token,
-                                    )
-                                    .await?
-                                }
-                                momento_cli_opts::CapacityPoolDiscoverCommand::InstanceTypes {} => {
-                                    commands::capacity_pool::pool_cli::discover_instance_types(
-                                        api_endpoint,
-                                        auth_token,
-                                    )
-                                    .await?
-                                }
-                            }
                         }
                     }
-                },
+                }
+            }
+        }
         momento_cli_opts::Subcommand::Database {
             api_key,
             endpoint,
@@ -758,101 +732,101 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
             let valkey_hostname = credential_provider.valkey_hostname().to_string();
             let auth_token = credential_provider.auth_token().to_string();
 
-                    match operation {
-                        momento_cli_opts::DatabaseCommand::Create {
-                            pool_name,
-                            name,
-                            metrics_iam_role,
-                            metrics_aws_region,
-                            disable_metrics,
-                        } => {
-                            let metrics_config = determine_metrics_config(
-                                metrics_iam_role,
-                                metrics_aws_region,
-                                disable_metrics,
-                            )?;
-                            commands::database::database_cli::create_database(
-                                api_endpoint,
-                                valkey_hostname,
-                                auth_token,
-                                pool_name,
-                                name,
-                                metrics_config,
-                            )
-                            .await?
-                        }
-                        momento_cli_opts::DatabaseCommand::Describe { name } => {
-                            commands::database::database_cli::describe_database(
-                                api_endpoint,
-                                valkey_hostname,
-                                auth_token,
-                                name,
-                            )
-                            .await?
-                        }
-                        momento_cli_opts::DatabaseCommand::Update {
-                            name,
-                            metrics_iam_role,
-                            metrics_aws_region,
-                            default_metrics_aws_region,
-                            disable_metrics,
-                            remove_metrics_config,
-                        } => {
-                            let mut metrics_config = determine_metrics_config_update(
-                                metrics_iam_role,
-                                metrics_aws_region,
-                                default_metrics_aws_region,
-                                disable_metrics,
-                                remove_metrics_config,
-                            )?;
-                            if let Some(CustomerMetricsConfig::CloudWatch {
-                                customer_iam_role,
-                                region,
-                            }) = &metrics_config
-                            {
-                                if customer_iam_role.is_none()
-                                    || (!default_metrics_aws_region && region.is_none())
-                                {
-                                    let existing_metrics_config =
+            match operation {
+                momento_cli_opts::DatabaseCommand::Create {
+                    pool_name,
+                    name,
+                    metrics_iam_role,
+                    metrics_aws_region,
+                    disable_metrics,
+                } => {
+                    let metrics_config = determine_metrics_config(
+                        metrics_iam_role,
+                        metrics_aws_region,
+                        disable_metrics,
+                    )?;
+                    commands::database::database_cli::create_database(
+                        api_endpoint,
+                        valkey_hostname,
+                        auth_token,
+                        pool_name,
+                        name,
+                        metrics_config,
+                    )
+                    .await?
+                }
+                momento_cli_opts::DatabaseCommand::Describe { name } => {
+                    commands::database::database_cli::describe_database(
+                        api_endpoint,
+                        valkey_hostname,
+                        auth_token,
+                        name,
+                    )
+                    .await?
+                }
+                momento_cli_opts::DatabaseCommand::Update {
+                    name,
+                    metrics_iam_role,
+                    metrics_aws_region,
+                    default_metrics_aws_region,
+                    disable_metrics,
+                    remove_metrics_config,
+                } => {
+                    let mut metrics_config = determine_metrics_config_update(
+                        metrics_iam_role,
+                        metrics_aws_region,
+                        default_metrics_aws_region,
+                        disable_metrics,
+                        remove_metrics_config,
+                    )?;
+                    if let Some(CustomerMetricsConfig::CloudWatch {
+                        customer_iam_role,
+                        region,
+                    }) = &metrics_config
+                    {
+                        if customer_iam_role.is_none()
+                            || (!default_metrics_aws_region && region.is_none())
+                        {
+                            let existing_metrics_config =
                                 commands::database::database_cli::fetch_database_metrics_config(
                                     api_endpoint.clone(),
                                     auth_token.clone(),
                                     name.clone(),
                                 )
                                 .await?;
-                                    metrics_config = determine_metrics_config_update_with_defaults(
-                                        metrics_config,
-                                        existing_metrics_config,
-                                        default_metrics_aws_region,
-                                    )?;
-                                }
-                            }
-                            commands::database::database_cli::update_database(
-                                api_endpoint,
-                                auth_token,
-                                name,
+                            metrics_config = determine_metrics_config_update_with_defaults(
                                 metrics_config,
-                            )
-                            .await?
-                        }
-                        momento_cli_opts::DatabaseCommand::Delete { name } => {
-                            commands::database::database_cli::delete_database(
-                                api_endpoint,
-                                auth_token,
-                                name,
-                            )
-                            .await?
-                        }
-                        momento_cli_opts::DatabaseCommand::List {} => {
-                            commands::database::database_cli::list_databases(
-                                api_endpoint,
-                                valkey_hostname,
-                                auth_token,
-                            )
-                            .await?
+                                existing_metrics_config,
+                                default_metrics_aws_region,
+                            )?;
                         }
                     }
+                    commands::database::database_cli::update_database(
+                        api_endpoint,
+                        auth_token,
+                        name,
+                        metrics_config,
+                    )
+                    .await?
                 }
+                momento_cli_opts::DatabaseCommand::Delete { name } => {
+                    commands::database::database_cli::delete_database(
+                        api_endpoint,
+                        auth_token,
+                        name,
+                    )
+                    .await?
+                }
+                momento_cli_opts::DatabaseCommand::List {} => {
+                    commands::database::database_cli::list_databases(
+                        api_endpoint,
+                        valkey_hostname,
+                        auth_token,
+                    )
+                    .await?
+                }
+            }
+        }
     }
     Ok(())
 }
