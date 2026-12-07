@@ -7,14 +7,11 @@ use momento::{
     FunctionClient,
 };
 
-use crate::{
-    commands::functions::utils::{
-        build_invocation_headers, build_invocation_path, call_function_api, format_metrics_config,
-        read_wasm_file, InvocationOptions,
-    },
-    error::CliError,
-    utils::console::console_data,
+use super::utils::{
+    build_invocation_headers, build_invocation_path, call_function_api, format_metrics_config,
+    read_wasm_file, InvocationOptions,
 };
+use crate::{error::CliError, utils::console::console_data};
 
 use http::Method;
 use log::info;

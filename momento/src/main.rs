@@ -24,7 +24,7 @@ use crate::{
         determine_reserved_memory_update, missing_pool_update_args,
     },
     commands::custom_role::utils::{determine_role, determine_role_selector},
-    commands::functions::utils::{
+    commands::function::utils::{
         determine_current_function_version, determine_function_metrics_config_change,
         determine_wasm_source, InvocationOptions,
     },
@@ -465,7 +465,7 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                             disable_metrics,
                             remove_metrics_config,
                         );
-                        commands::functions::function_cli::put_function(
+                        commands::function::function_cli::put_function(
                             client,
                             cache_name,
                             name,
@@ -496,7 +496,7 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                             disable_metrics,
                             remove_metrics_config,
                         );
-                        commands::functions::function_cli::put_function_config(
+                        commands::function::function_cli::put_function_config(
                             client,
                             cache_name,
                             function_name,
@@ -511,7 +511,7 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         wasm_file,
                         description,
                     } => {
-                        commands::functions::function_cli::put_wasm(
+                        commands::function::function_cli::put_wasm(
                             client,
                             name,
                             wasm_file,
@@ -530,7 +530,7 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         let cache_name =
                             determine_cache_name(&args.profile, "--cache-name", cache_name, None)
                                 .await?;
-                        commands::functions::function_cli::invoke_function(
+                        commands::function::function_cli::invoke_function(
                             api_endpoint,
                             auth_token,
                             cache_name,
@@ -548,18 +548,17 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                         let cache_name =
                             determine_cache_name(&args.profile, "--cache-name", cache_name, None)
                                 .await?;
-                        commands::functions::function_cli::list_functions(client, cache_name)
-                            .await?
+                        commands::function::function_cli::list_functions(client, cache_name).await?
                     }
                     momento_cli_opts::FunctionCommand::ListFunctionVersions { function_id } => {
-                        commands::functions::function_cli::list_function_versions(
+                        commands::function::function_cli::list_function_versions(
                             client,
                             function_id,
                         )
                         .await?
                     }
                     momento_cli_opts::FunctionCommand::ListWasms {} => {
-                        commands::functions::function_cli::list_wasms(client).await?
+                        commands::function::function_cli::list_wasms(client).await?
                     }
                 }
             }
