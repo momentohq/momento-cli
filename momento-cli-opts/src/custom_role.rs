@@ -162,7 +162,6 @@ pub enum CustomRoleCommand {
                 .args(["id", "name"]),
         ),
     )]
-    #[command(about = "Delete a custom role from your Momento API keys")]
     Delete {
         #[arg(
             long,
