@@ -1,34 +1,7 @@
+use std::error::Error;
 use std::num::IntErrorKind;
 
 use chrono::NaiveDate;
-
-pub const ROLE_PERMISSIONS_SAMPLE: &str = r#"{
-  "rules": [
-    {
-      "type": "account_management",
-      "permissions": ["read", "list"]
-    },
-    {
-      "type": "cache",
-      "caches": { "name": "prod-cache" },
-      "items": "*",
-      "permissions": ["read", "write"]
-    },
-    {
-      "type": "function",
-      "functions": { "prefix": "webhook-" },
-      "caches": { "name": "edge-app" },
-      "permissions": ["invoke"]
-    }
-  ],
-  "conditions": [
-    {
-      "ip_filter": {
-        "allowed_cidr_ranges": ["10.0.0.0/8", "192.168.1.0/24", "2001:db8::/32"]
-      }
-    }
-  ]
-}"#;
 
 /// Returns a JSON string: `@path` reads from a file, anything else is the JSON itself.
 pub fn parse_to_json(s: &str) -> Result<String, String> {
@@ -94,26 +67,17 @@ pub fn parse_date(s: &str) -> Result<NaiveDate, String> {
         .map_err(|_| "Date must be in YYYY-MM-DD format".to_string())
 }
 
-pub fn validate_capacity_pool_name(s: &str) -> Result<String, String> {
-    if s.is_empty() {
-        return Err("pool name cannot be empty".to_string());
-    }
-    let api_paths = ["families", "instance_types", "metrics"];
-    if api_paths.contains(&s) {
-        // Gives a nicer error for e.g.:
-        // `pool describe -n families` (GET /capacity_pool/families lists the available flex-mode families)
-        // `pool create -n families` (405 Method Not Allowed)
-        return Err(format!(
-            "\"{s}\" is a reserved keyword and cannot be used as a capacity pool name"
-        ));
-    }
-    Ok(s.to_string())
-}
-
-/// Accepts and ignores any arguments, so that a moved command parses successfully
-/// and can tell the user where it went instead of failing with a parse error.
-#[derive(Debug, clap::Args)]
-pub struct MovedCommandArgs {
-    #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
-    _ignored: Vec<String>,
+pub fn parse_env<K, V>(s: &str) -> Result<(K, V), Box<dyn Error + Send + Sync + 'static>>
+where
+    K: std::str::FromStr,
+    K::Err: Error + Send + Sync + 'static,
+    V: std::str::FromStr,
+    V::Err: Error + Send + Sync + 'static,
+{
+    let equals = s
+        .find('=')
+        .ok_or_else(|| format!("invalid environment variable syntax: no `=` found in `{s}`"))?;
+    let key = s[..equals].parse()?;
+    let value = s[equals + 1..].parse()?;
+    Ok((key, value))
 }
