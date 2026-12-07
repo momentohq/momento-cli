@@ -314,19 +314,19 @@ pub enum FunctionCommand {
         remove_metrics_config: bool,
     },
     #[command(
-    about = "Update a Momento Function's configuration",
-    group(
-    clap::ArgGroup::new("function-specifier")
-    .required(true)
-    .args(["function_name", "function_id"]),
-    ),
-    group(
-    // Not required: a config update may change only the version, only the metrics
-    // configuration, or both. At least one is enforced at runtime.
-    clap::ArgGroup::new("version")
-    .required(false)
-    .args(["pin_version", "use_latest_version"]),
-    ),
+        about = "Update a Momento Function's configuration",
+        group(
+            clap::ArgGroup::new("function-specifier")
+                .required(true)
+                .args(["function_name", "function_id"]),
+        ),
+        group(
+            // Not required: a config update may change only the version, only the metrics
+            // configuration, or both. At least one is enforced at runtime.
+            clap::ArgGroup::new("version")
+                .required(false)
+                .args(["pin_version", "use_latest_version"]),
+        ),
     )]
     PutFunctionConfig {
         #[arg(
@@ -985,17 +985,17 @@ https://github.com/momentohq/functions/"
 #[derive(Debug, Parser)]
 pub enum AuthenticatedApiKeyCommand {
     #[command(
-    about = "Generate a Momento API key",
-    group(
-    clap::ArgGroup::new("role-selector")
-    .required(true)
-    .args(["role_id", "role_name"]),
-    ),
-    group(
-    clap::ArgGroup::new("expiry")
-    .multiple(false)
-    .args(["expires_at_epoch_seconds", "expires_in", "expires_on"]),
-    ),
+        about = "Generate a Momento API key",
+        group(
+            clap::ArgGroup::new("role-selector")
+                .required(true)
+                .args(["role_id", "role_name"]),
+        ),
+        group(
+            clap::ArgGroup::new("expiry")
+                .multiple(false)
+                .args(["expires_at_epoch_seconds", "expires_in", "expires_on"]),
+        ),
     )]
     Create {
         #[arg(
@@ -1173,12 +1173,12 @@ pub enum CustomRoleCommand {
     },
 
     #[command(
-    about = "Get the details of a role that's available for your Momento API keys",
-    group(
-    clap::ArgGroup::new("role-selector")
-    .required(true)
-    .args(["id", "name"]),
-    ),
+        about = "Get the details of a role that's available for your Momento API keys",
+        group(
+            clap::ArgGroup::new("role-selector")
+                .required(true)
+                .args(["id", "name"]),
+        ),
     )]
     Describe {
         #[arg(
@@ -1201,18 +1201,18 @@ pub enum CustomRoleCommand {
     },
 
     #[command(
-    about = "Update a custom role that's available for your Momento API keys",
-    group(
-    clap::ArgGroup::new("role-selector")
-    .required(true)
-    .args(["id", "name"]),
-    ),
-    group(
-    clap::ArgGroup::new("update-field")
-    .required(true)
-    .multiple(true)
-    .args(["new_name", "description", "permission_set"]),
-    ),
+        about = "Update a custom role that's available for your Momento API keys",
+        group(
+            clap::ArgGroup::new("role-selector")
+                .required(true)
+                .args(["id", "name"]),
+        ),
+        group(
+            clap::ArgGroup::new("update-field")
+                .required(true)
+                .multiple(true)
+                .args(["new_name", "description", "permission_set"]),
+        ),
     )]
     Update {
         #[arg(
@@ -1267,12 +1267,12 @@ pub enum CustomRoleCommand {
     },
 
     #[command(
-    about = "Delete a custom role from your Momento API keys",
-    group(
-    clap::ArgGroup::new("role-selector")
-    .required(true)
-    .args(["id", "name"]),
-    ),
+        about = "Delete a custom role from your Momento API keys",
+        group(
+            clap::ArgGroup::new("role-selector")
+                .required(true)
+                .args(["id", "name"]),
+        ),
     )]
     #[command(about = "Delete a custom role from your Momento API keys")]
     Delete {
@@ -1350,12 +1350,16 @@ pub enum CloudSignupCommand {
 #[derive(Debug, Parser)]
 pub enum CacheCommand {
     #[command(
-    about = "Create a Serverless Cache (legacy)",
-    group(
-    clap::ArgGroup::new("cache-name")
-    .required(true)
-    .args(["cache_name", "cache_name_flag", "cache_name_flag_for_backward_compatibility"]),
-    ),
+        about = "Create a Serverless Cache (legacy)",
+        group(
+            clap::ArgGroup::new("cache-name")
+                .required(true)
+                .args([
+                    "cache_name",
+                    "cache_name_flag",
+                    "cache_name_flag_for_backward_compatibility",
+                ]),
+        ),
     )]
     Create {
         #[arg(
@@ -1380,12 +1384,12 @@ pub enum CacheCommand {
     },
 
     #[command(
-    about = "Set your default Serverless Cache (legacy)",
-    group(
-    clap::ArgGroup::new("cache-name")
-    .required(true)
-    .args(["cache_name", "cache_name_flag"]),
-    ),
+        about = "Set your default Serverless Cache (legacy)",
+        group(
+            clap::ArgGroup::new("cache-name")
+                .required(true)
+                .args(["cache_name", "cache_name_flag"]),
+        ),
     )]
     SetDefault {
         #[arg(
@@ -1412,12 +1416,16 @@ pub enum CacheCommand {
     },
 
     #[command(
-    about = "Delete a Serverless Cache (legacy)",
-    group(
-    clap::ArgGroup::new("cache-name")
-    .required(true)
-    .args(["cache_name", "cache_name_flag", "cache_name_flag_for_backward_compatibility"]),
-    ),
+        about = "Delete a Serverless Cache (legacy)",
+        group(
+            clap::ArgGroup::new("cache-name")
+                .required(true)
+                .args([
+                    "cache_name",
+                    "cache_name_flag",
+                    "cache_name_flag_for_backward_compatibility",
+                ]),
+        ),
     )]
     Delete {
         #[arg(
@@ -1444,11 +1452,14 @@ pub enum CacheCommand {
     #[command(about = "List all your Serverless Caches (legacy)")]
     List {},
 
-    #[command(about = "Flush all contents from a Serverless Cache (legacy)",
-group(
-clap::ArgGroup::new("cache-name")
-.required(true)
-.args(["cache_name", "cache_name_flag"])))]
+    #[command(
+        about = "Flush all contents from a Serverless Cache (legacy)",
+        group(
+            clap::ArgGroup::new("cache-name")
+                .required(true)
+                .args(["cache_name", "cache_name_flag"])
+        ),
+    )]
     Flush {
         #[arg(
             value_parser = NonEmptyStringValueParser::new(),
@@ -1466,21 +1477,21 @@ clap::ArgGroup::new("cache-name")
     },
 
     #[command(
-    about = "Store an item in a Serverless Cache (legacy)",
-    group(
-    clap::ArgGroup::new("cache-key")
-    .required(true)
-    .args(["key", "key_flag"]),
-    ),
-    group(
-    clap::ArgGroup::new("cache-value")
-    .required(true)
-    .args(["value", "value_flag"]),
-    ),
-    group(
-    clap::ArgGroup::new("cache-name")
-    .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
-    ),
+        about = "Store an item in a Serverless Cache (legacy)",
+        group(
+            clap::ArgGroup::new("cache-key")
+                .required(true)
+                .args(["key", "key_flag"]),
+        ),
+        group(
+            clap::ArgGroup::new("cache-value")
+                .required(true)
+                .args(["value", "value_flag"]),
+        ),
+        group(
+            clap::ArgGroup::new("cache-name")
+                .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
+        ),
     )]
     Set {
         #[arg(
@@ -1516,16 +1527,16 @@ clap::ArgGroup::new("cache-name")
     },
 
     #[command(
-    about = "Get an item from a Serverless Cache (legacy)",
-    group(
-    clap::ArgGroup::new("cache-key")
-    .required(true)
-    .args(["key", "key_flag"]),
-    ),
-    group(
-    clap::ArgGroup::new("cache-name")
-    .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
-    ),
+        about = "Get an item from a Serverless Cache (legacy)",
+        group(
+            clap::ArgGroup::new("cache-key")
+                .required(true)
+                .args(["key", "key_flag"]),
+        ),
+        group(
+            clap::ArgGroup::new("cache-name")
+                .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
+        ),
     )]
     Get {
         #[arg(
@@ -1550,16 +1561,16 @@ clap::ArgGroup::new("cache-name")
     },
 
     #[command(
-    about = "Delete an item from a Serverless Cache (legacy)",
-    group(
-    clap::ArgGroup::new("cache-key")
-    .required(true)
-    .args(["key", "key_flag"]),
-    ),
-    group(
-    clap::ArgGroup::new("cache-name")
-    .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
-    ),
+        about = "Delete an item from a Serverless Cache (legacy)",
+        group(
+            clap::ArgGroup::new("cache-key")
+                .required(true)
+                .args(["key", "key_flag"]),
+        ),
+        group(
+            clap::ArgGroup::new("cache-name")
+                .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
+        ),
     )]
     DeleteItem {
         #[arg(
