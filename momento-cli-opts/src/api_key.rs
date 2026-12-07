@@ -5,7 +5,7 @@ use std::time::Duration;
 use crate::utils::parse_date;
 use chrono::NaiveDate;
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum AuthenticatedApiKeyCommand {
     #[command(
         about = "Generate a Momento API key",
@@ -115,7 +115,7 @@ pub enum AuthenticatedApiKeyCommand {
     },
 }
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum ApiKeyCommand {
     #[command(flatten)]
     AuthenticatedSubcommand(AuthenticatedApiKeyCommand),

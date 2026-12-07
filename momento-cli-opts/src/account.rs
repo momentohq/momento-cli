@@ -3,7 +3,7 @@ use clap::Parser;
 const SIGNUP_DEPRECATED_MSG: &str =
     "*DECOMMISSIONED* Please go to the Momento Console (https://console.gomomento.com) to sign up.";
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum AccountCommand {
     #[command(about = SIGNUP_DEPRECATED_MSG)]
     Signup {
@@ -14,7 +14,7 @@ pub enum AccountCommand {
     },
 }
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum CloudSignupCommand {
     #[command(about = SIGNUP_DEPRECATED_MSG)]
     Gcp {

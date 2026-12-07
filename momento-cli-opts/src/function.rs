@@ -3,7 +3,7 @@ use clap::Parser;
 
 use crate::utils::parse_env;
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum FunctionCommand {
     #[command(about = "Create or update a Momento Function")]
     PutFunction {

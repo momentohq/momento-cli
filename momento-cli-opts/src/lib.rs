@@ -36,7 +36,7 @@ pub enum LoginMode {
     Qr,
 }
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 #[command(
     version,
     bin_name = "momento",
@@ -67,7 +67,7 @@ impl Momento {
     }
 }
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum Subcommand {
     #[command(about = "Interact with Momento API keys")]
     ApiKey {
@@ -240,7 +240,7 @@ To delete a topic, stop subscribing to it."
     },
 }
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum PreviewCommand {
     #[command(
         about = "**PREVIEW** Query your AWS account to find optimizations with Momento",
@@ -349,7 +349,7 @@ https://github.com/momentohq/functions/"
 
 /// Accepts and ignores any arguments, so that a moved command parses successfully
 /// and can tell the user where it went instead of failing with a parse error.
-#[derive(Debug, clap::Args)]
+#[derive(Debug, clap::Args, Clone)]
 pub struct MovedCommandArgs {
     #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
     _ignored: Vec<String>,

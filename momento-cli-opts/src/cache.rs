@@ -3,7 +3,7 @@ use clap::Parser;
 
 use crate::utils::parse_positive;
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum CacheCommand {
     #[command(
         about = "Create a Serverless Cache (legacy)",

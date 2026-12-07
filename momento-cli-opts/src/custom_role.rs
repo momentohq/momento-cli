@@ -31,7 +31,7 @@ pub const ROLE_PERMISSIONS_SAMPLE: &str = r#"{
   ]
 }"#;
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum CustomRoleCommand {
     #[command(about = "Create a custom role for your Momento API keys")]
     Create {

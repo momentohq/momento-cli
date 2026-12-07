@@ -1,7 +1,7 @@
 use clap::builder::NonEmptyStringValueParser;
 use clap::Parser;
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum DatabaseCommand {
     #[command(about = "Create a Momento database")]
     Create {

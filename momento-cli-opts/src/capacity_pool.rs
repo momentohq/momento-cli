@@ -29,7 +29,7 @@ fn validate_capacity_pool_name(s: &str) -> Result<String, String> {
     Ok(s.to_string())
 }
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum CapacityPoolCommand {
     #[command(about = "Create a Momento capacity pool")]
     Create {
@@ -282,7 +282,7 @@ pub enum CapacityPoolCommand {
     },
 }
 
-#[derive(Debug, Parser)]
+#[derive(Debug, Parser, Clone)]
 pub enum CapacityPoolDiscoverCommand {
     #[command(about = "List the flex-mode capacity families available to you")]
     Families {},
