@@ -79,6 +79,7 @@ pub enum FunctionCommand {
         )]
         remove_metrics_config: bool,
     },
+
     #[command(
         about = "Update a Momento Function's configuration",
         group(
@@ -157,6 +158,7 @@ pub enum FunctionCommand {
         )]
         remove_metrics_config: bool,
     },
+
     #[command(about = "Create or update a Wasm source that can be used in a Momento Function")]
     PutWasm {
         #[arg(
@@ -177,6 +179,7 @@ pub enum FunctionCommand {
         #[arg(long = "description", short, help = "Description")]
         description: Option<String>,
     },
+
     #[command(about = "Call a Momento Function")]
     InvokeFunction {
         #[arg(
@@ -227,6 +230,7 @@ pub enum FunctionCommand {
         )]
         headers: Option<String>,
     },
+
     #[command(about = "List all Momento Functions in the given Serverless Cache namespace")]
     ListFunctions {
         #[arg(
@@ -238,6 +242,7 @@ pub enum FunctionCommand {
         )]
         cache_name: Option<String>,
     },
+
     #[command(about = "List all versions of a Momento Function")]
     ListFunctionVersions {
         #[arg(
@@ -248,6 +253,7 @@ pub enum FunctionCommand {
         )]
         function_id: String,
     },
+
     #[command(about = "List all Wasm sources")]
     ListWasms {},
 }

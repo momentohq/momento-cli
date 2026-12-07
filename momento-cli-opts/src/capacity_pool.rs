@@ -119,6 +119,7 @@ pub enum CapacityPoolCommand {
         )]
         disable_metrics: bool,
     },
+
     #[command(about = "Get your capacity pool's lifecycle status")]
     GetStatus {
         #[arg(
@@ -130,6 +131,7 @@ pub enum CapacityPoolCommand {
         )]
         name: String,
     },
+
     #[command(about = "Get the details of your capacity pool")]
     Describe {
         #[arg(
@@ -141,6 +143,7 @@ pub enum CapacityPoolCommand {
         )]
         name: String,
     },
+
     #[command(about = "Update a Momento capacity pool")]
     Update {
         #[arg(
@@ -260,6 +263,7 @@ pub enum CapacityPoolCommand {
         )]
         remove_metrics_config: bool,
     },
+
     #[command(about = "Delete a Momento capacity pool")]
     Delete {
         #[arg(
@@ -271,8 +275,10 @@ pub enum CapacityPoolCommand {
         )]
         name: String,
     },
+
     #[command(about = "List all your Momento capacity pools")]
     List {},
+
     #[command(
         about = "List pool configurations & types that are available for your account and cell/endpoint"
     )]

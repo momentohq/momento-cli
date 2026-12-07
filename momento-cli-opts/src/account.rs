@@ -23,6 +23,7 @@ pub enum CloudSignupCommand {
         #[arg(long, short)]
         region: Option<String>,
     },
+
     #[command(about = SIGNUP_DEPRECATED_MSG)]
     Aws {
         #[arg(long, short)]

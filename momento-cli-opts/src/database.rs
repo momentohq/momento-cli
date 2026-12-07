@@ -46,6 +46,7 @@ pub enum DatabaseCommand {
         )]
         disable_metrics: bool,
     },
+
     #[command(about = "Get the details of your Momento database")]
     Describe {
         #[arg(
@@ -57,6 +58,7 @@ pub enum DatabaseCommand {
         )]
         name: String,
     },
+
     #[command(about = "Update a Momento database")]
     Update {
         #[arg(
@@ -103,6 +105,7 @@ pub enum DatabaseCommand {
         )]
         remove_metrics_config: bool,
     },
+
     #[command(about = "Delete a Momento database")]
     Delete {
         #[arg(
@@ -114,6 +117,7 @@ pub enum DatabaseCommand {
         )]
         name: String,
     },
+
     #[command(about = "List all your Momento databases")]
     List {},
 }

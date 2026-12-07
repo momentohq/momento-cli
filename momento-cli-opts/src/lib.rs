@@ -82,6 +82,7 @@ pub enum Subcommand {
         #[command(subcommand)]
         operation: ApiKeyCommand,
     },
+
     #[command(about = "Interact with custom roles for API keys")]
     Role {
         #[arg(
@@ -177,6 +178,7 @@ or reach out at support@momentohq.com.
         #[command(subcommand)]
         operation: CacheCommand,
     },
+
     #[command(
         about = "Interact with topics",
         before_help = "
@@ -208,6 +210,7 @@ To delete a topic, stop subscribing to it."
         #[command(subcommand)]
         operation: TopicCommand,
     },
+
     #[command(about = "Configure credentials")]
     Configure {
         #[arg(long, short, hide = true)]
@@ -225,11 +228,13 @@ To delete a topic, stop subscribing to it."
         )]
         disposable_token: bool,
     },
+
     #[command(about = "Manage accounts", hide = true)]
     Account {
         #[command(subcommand)]
         operation: AccountCommand,
     },
+
     #[command(
         about = "**PREVIEW** features which are in beta. Feedback is welcome!",
         hide = true
@@ -302,6 +307,7 @@ to help find opportunities for optimizations with Momento.
         )]
         metric_end_date: Option<NaiveDate>,
     },
+
     #[command(
         about = "**PREVIEW** Interact with your Momento Functions",
         before_help = "
