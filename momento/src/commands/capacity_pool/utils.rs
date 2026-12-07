@@ -11,8 +11,11 @@ use crate::utils::{
     },
 };
 use momento_cli_opts::{
-    Bounds, CLUSTER_POOL_CREATE_ARGS_TEXT, CLUSTER_POOL_UPDATE_ARGS_TEXT,
-    FLEX_POOL_CREATE_ARGS_TEXT, FLEX_POOL_UPDATE_ARGS_TEXT,
+    capacity_pool::{
+        CLUSTER_POOL_CREATE_ARGS_TEXT, CLUSTER_POOL_UPDATE_ARGS_TEXT, FLEX_POOL_CREATE_ARGS_TEXT,
+        FLEX_POOL_UPDATE_ARGS_TEXT,
+    },
+    utils::Bounds,
 };
 
 use http::Method;

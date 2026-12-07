@@ -5,11 +5,13 @@ use clap::Parser;
 mod account;
 mod api_key;
 mod cache;
-mod capacity_pool;
+pub mod capacity_pool;
 mod cloud_linter;
 mod custom_role;
 mod database;
 mod function;
+pub mod object_store;
+pub mod object_store_pool;
 mod topic;
 pub use account::AccountCommand;
 pub use api_key::{ApiKeyCommand, AuthenticatedApiKeyCommand};
@@ -19,13 +21,11 @@ pub use cloud_linter::{CloudLinterArgs, CloudLinterResources};
 pub use custom_role::CustomRoleCommand;
 pub use database::DatabaseCommand;
 pub use function::FunctionCommand;
+pub use object_store::ObjectStoreCommand;
+pub use object_store_pool::{ObjectStorePoolCommand, ObjectStorePoolDiscoverCommand};
 pub use topic::TopicCommand;
 
-mod utils;
-pub use capacity_pool::{
-    CLUSTER_POOL_CREATE_ARGS_TEXT, CLUSTER_POOL_UPDATE_ARGS_TEXT, FLEX_POOL_CREATE_ARGS_TEXT,
-    FLEX_POOL_UPDATE_ARGS_TEXT,
-};
+pub mod utils;
 pub use custom_role::ROLE_PERMISSIONS_SAMPLE;
 pub use utils::Bounds;
 
@@ -140,6 +140,29 @@ pub enum Subcommand {
 
         #[command(subcommand)]
         operation: DatabaseCommand,
+    },
+
+    #[command(about = "Interact with your Momento object stores")]
+    ObjectStore {
+        #[arg(
+            long,
+            global = true,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "An explicit Momento API key to use [default: your profile's API key]"
+        )]
+        api_key: Option<String>,
+
+        #[arg(
+            long,
+            short,
+            global = true,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "An explicit hostname to use. Example: cell-us-east-1-1.prod.a.momentohq.com"
+        )]
+        endpoint: Option<String>,
+
+        #[command(subcommand)]
+        operation: ObjectStoreCommand,
     },
 
     #[command(
