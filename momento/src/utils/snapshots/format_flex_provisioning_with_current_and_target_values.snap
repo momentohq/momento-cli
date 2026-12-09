@@ -1,5 +1,5 @@
 ---
-source: momento/src/commands/capacity_pool/display.rs
+source: momento/src/utils/pool_display.rs
 expression: "format_flex_provisioning(&provisioning, &allocation)"
 ---
 - Capacity: 32..128 GiB (currently 40, target 128)
