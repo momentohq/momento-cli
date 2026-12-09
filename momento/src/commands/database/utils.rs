@@ -1,9 +1,11 @@
-use crate::commands::utils::{
-    call_momento_http_api, call_momento_http_api_raw, CustomerMetricsConfig, MomentoHttpData,
-    MomentoHttpResponse,
-};
 use crate::error::CliError;
-use crate::utils::console::console_data;
+use crate::utils::{
+    console::console_data,
+    http::{
+        call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
+    },
+    metrics::CustomerMetricsConfig,
+};
 
 use http::Method;
 use serde::{Deserialize, Serialize};

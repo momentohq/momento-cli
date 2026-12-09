@@ -6,12 +6,15 @@ use super::utils::{
 use crate::commands::capacity_pool::utils::{
     DiscoverFamiliesResponse, DiscoverInstanceTypesResponse, ListCapacityPoolsResponse,
 };
-use crate::commands::utils::CustomerMetricsConfig;
-use crate::commands::utils::{
-    unexpectedly_empty_success_from_api,
-    MomentoHttpResponse::{Parsed, Unparseable},
+use crate::error::CliError;
+use crate::utils::{
+    console::console_data,
+    http::{
+        unexpectedly_empty_success_from_api,
+        MomentoHttpResponse::{Parsed, Unparseable},
+    },
+    metrics::CustomerMetricsConfig,
 };
-use crate::{error::CliError, utils::console::console_data};
 
 use http::Method;
 use serde_json;

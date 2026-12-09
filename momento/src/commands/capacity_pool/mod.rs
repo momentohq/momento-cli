@@ -2,13 +2,15 @@ mod display;
 mod pool_cli;
 mod utils;
 
-use crate::commands::utils::{
-    determine_metrics_config, determine_metrics_config_update,
-    determine_metrics_config_update_with_defaults,
-};
 use crate::error::CliError;
-use crate::utils::console::console_info;
-use crate::utils::user::{get_creds_for_profile, shorten_to_sdk_endpoint};
+use crate::utils::{
+    console::console_info,
+    metrics::{
+        determine_metrics_config, determine_metrics_config_update,
+        determine_metrics_config_update_with_defaults,
+    },
+    user::{get_creds_for_profile, shorten_to_sdk_endpoint},
+};
 
 use pool_cli::*;
 use utils::{

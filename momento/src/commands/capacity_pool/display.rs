@@ -249,7 +249,7 @@ mod tests {
     use super::super::utils::test_utils::field_map;
     use super::super::utils::{CapacityBounds, ReplicationBounds};
     use super::*;
-    use crate::commands::utils::CustomerMetricsConfig;
+    use crate::utils::metrics::CustomerMetricsConfig;
 
     use serde_json::json;
 

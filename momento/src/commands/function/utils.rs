@@ -1,5 +1,5 @@
-use crate::commands::utils::{call_momento_http_api_raw, MomentoHttpData};
 use crate::error::CliError;
+use crate::utils::http::{call_momento_http_api_raw, MomentoHttpData};
 
 use momento::functions::{
     CurrentFunctionVersion, FunctionMetricsConfig, FunctionMetricsConfigChange, WasmSource,

@@ -2,12 +2,14 @@ mod database_cli;
 mod display;
 mod utils;
 
-use crate::commands::utils::{
-    determine_metrics_config, determine_metrics_config_update,
-    determine_metrics_config_update_with_defaults, CustomerMetricsConfig,
-};
 use crate::error::CliError;
-use crate::utils::user::get_creds_for_profile;
+use crate::utils::{
+    metrics::{
+        determine_metrics_config, determine_metrics_config_update,
+        determine_metrics_config_update_with_defaults, CustomerMetricsConfig,
+    },
+    user::get_creds_for_profile,
+};
 
 use database_cli::*;
 

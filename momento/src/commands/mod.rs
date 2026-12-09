@@ -8,4 +8,3 @@ pub mod custom_role;
 pub mod database;
 pub mod function;
 pub mod topic;
-pub mod utils;
