@@ -1,10 +1,7 @@
 use super::utils::{
     build_pool_update_body, call_pool_api, call_pool_delete_api, call_pool_families_api,
     call_pool_instance_types_api, call_pool_list_api, CapacityPool, CapacityPoolProvisioning,
-    CapacityPoolProvisioningMode, CapacityPoolProvisioningUpdate, CapacityPoolResponse,
-};
-use crate::commands::capacity_pool::utils::{
-    DiscoverFamiliesResponse, DiscoverInstanceTypesResponse, ListCapacityPoolsResponse,
+    CapacityPoolProvisioningUpdate, CapacityPoolResponse, ListCapacityPoolsResponse,
 };
 use crate::error::CliError;
 use crate::utils::{
@@ -14,6 +11,7 @@ use crate::utils::{
         MomentoHttpResponse::{Parsed, Unparseable},
     },
     metrics::CustomerMetricsConfig,
+    pool::{DiscoverFamiliesResponse, DiscoverInstanceTypesResponse, PoolProvisioningMode},
 };
 
 use http::Method;
@@ -103,7 +101,7 @@ pub async fn update_pool(
     endpoint: String,
     auth_token: String,
     name: String,
-    provisioning_mode: CapacityPoolProvisioningMode,
+    provisioning_mode: PoolProvisioningMode,
     provisioning_update: Option<CapacityPoolProvisioningUpdate>,
     metrics_config: Option<CustomerMetricsConfig>,
 ) -> Result<(), CliError> {

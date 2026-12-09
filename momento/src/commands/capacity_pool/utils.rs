@@ -4,6 +4,11 @@ use crate::utils::{
         call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
     },
     metrics::CustomerMetricsConfig,
+    pool::{
+        pinned, CapacityBounds, DiscoverFamiliesResponse, DiscoverInstanceTypesResponse,
+        FlexAllocation, FlexProvisioning, PoolDiagnostics, PoolFamilyUpdate, PoolProvisioningMode,
+        ReplicationBounds,
+    },
 };
 use momento_cli_opts::{
     Bounds, CLUSTER_POOL_CREATE_ARGS_TEXT, CLUSTER_POOL_UPDATE_ARGS_TEXT,
@@ -12,45 +17,6 @@ use momento_cli_opts::{
 
 use http::Method;
 use serde::{Deserialize, Serialize};
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct CapacityBounds {
-    pub min_gib: u32,
-    pub max_gib: u32,
-}
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-pub struct ReplicationBounds {
-    pub min_replicas_per_shard: u32,
-    pub max_replicas_per_shard: u32,
-}
-
-impl From<Bounds> for CapacityBounds {
-    fn from(bounds: Bounds) -> Self {
-        Self {
-            min_gib: bounds.min,
-            max_gib: bounds.max,
-        }
-    }
-}
-
-impl From<Bounds> for ReplicationBounds {
-    fn from(bounds: Bounds) -> Self {
-        Self {
-            min_replicas_per_shard: bounds.min,
-            max_replicas_per_shard: bounds.max,
-        }
-    }
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct FlexProvisioning {
-    pub capacity: CapacityBounds,
-    pub replication: ReplicationBounds,
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub family: Option<String>,
-    pub zones: Vec<String>,
-}
 
 /// Cluster mode's share of each node's memory held back from data: a whole percent, or the
 /// cell's default for the instance type. Serializes as `{"percent": 30}` or `"default"`.
@@ -76,26 +42,13 @@ pub enum CapacityPoolProvisioning {
     Flex(FlexProvisioning),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum CapacityPoolProvisioningMode {
-    Cluster,
-    Flex,
-}
-
 impl CapacityPoolProvisioning {
-    pub fn mode(&self) -> CapacityPoolProvisioningMode {
+    pub fn mode(&self) -> PoolProvisioningMode {
         match self {
-            CapacityPoolProvisioning::Cluster { .. } => CapacityPoolProvisioningMode::Cluster,
-            CapacityPoolProvisioning::Flex(_) => CapacityPoolProvisioningMode::Flex,
+            CapacityPoolProvisioning::Cluster { .. } => PoolProvisioningMode::Cluster,
+            CapacityPoolProvisioning::Flex(_) => PoolProvisioningMode::Flex,
         }
     }
-}
-
-#[derive(Debug, Serialize, Clone, PartialEq)]
-#[serde(rename_all = "snake_case")]
-pub enum CapacityFamilyUpdate {
-    CellDefault,
-    Name(String),
 }
 
 #[derive(Debug, Serialize, Clone)]
@@ -120,7 +73,7 @@ pub enum CapacityPoolProvisioningUpdate {
         #[serde(skip_serializing_if = "Option::is_none")]
         replication: Option<ReplicationBounds>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        family: Option<CapacityFamilyUpdate>,
+        family: Option<PoolFamilyUpdate>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         zones: Vec<String>,
     },
@@ -140,51 +93,6 @@ pub struct CapacityPoolUpdate {
     pub metrics_config: Option<CustomerMetricsConfig>,
 }
 
-/// A single diagnostic, which the API sends as a one-entry object keyed by kind:
-/// `{"insufficient_capacity": {"state": "active", ...}}`. The fields vary by kind,
-/// so we keep them as raw JSON rather than modelling every variant.
-#[derive(Debug, Serialize, Deserialize, PartialEq)]
-#[serde(from = "serde_json::Value")]
-pub enum CapacityPoolDiagnosticEntry {
-    Parsed {
-        kind: String,
-        fields: serde_json::Map<String, serde_json::Value>,
-    },
-    Unparseable(serde_json::Value),
-}
-
-impl From<serde_json::Value> for CapacityPoolDiagnosticEntry {
-    fn from(entry: serde_json::Value) -> Self {
-        let (kind, fields) = match entry {
-            serde_json::Value::Object(entry) if entry.len() == 1 => {
-                entry.into_iter().next().expect("length checked above")
-            }
-            other => return Self::Unparseable(other),
-        };
-        match fields {
-            serde_json::Value::Object(fields) => Self::Parsed { kind, fields },
-            other => Self::Unparseable(serde_json::Value::Object(
-                [(kind, other)].into_iter().collect(),
-            )),
-        }
-    }
-}
-
-#[derive(Debug, Default, Serialize, Deserialize)]
-pub struct CapacityPoolDiagnostics(pub Vec<CapacityPoolDiagnosticEntry>);
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct FlexAllocation {
-    /// The capacity the pool demonstrably provided in its last settled state.
-    pub current_capacity_gib: Option<u32>,
-    /// The replication the pool demonstrably provided in its last settled state.
-    pub current_replicas_per_shard: Option<u32>,
-    /// The capacity this pool is converging to; equal to current_capacity_gib except while a scale is in flight.
-    pub target_capacity_gib: Option<u32>,
-    /// The replication the pool is converging to; equal to current_replicas_per_shard except while a scale is in flight.
-    pub target_replicas_per_shard: Option<u32>,
-}
-
 #[derive(Debug, Serialize, Deserialize)]
 pub struct CapacityPoolResponse {
     pub name: String,
@@ -193,7 +101,7 @@ pub struct CapacityPoolResponse {
     pub status: String,
     pub provisioning: CapacityPoolProvisioning,
     pub metrics_config: CustomerMetricsConfig,
-    pub diagnostics: Option<CapacityPoolDiagnostics>,
+    pub diagnostics: Option<PoolDiagnostics>,
     #[serde(flatten)]
     /// Flex-/managed-mode pools only
     pub allocation: FlexAllocation,
@@ -227,49 +135,6 @@ impl CapacityPoolResponse {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct ListCapacityPoolsResponse {
     pub capacity_pools: Vec<CapacityPoolResponse>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct CapacityFamilyResponse {
-    pub name: String,
-    pub is_default: bool,
-    pub min_capacity_gib: u32,
-    pub max_capacity_gib: u32,
-    #[serde(flatten)]
-    pub extra_fields: serde_json::Map<String, serde_json::Value>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct DiscoverFamiliesResponse {
-    pub families: Vec<CapacityFamilyResponse>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct DiscoverInstanceTypesResponse {
-    pub instance_types: Vec<String>,
-}
-
-/// The single, pinned `--replicas-per-shard` that's required by cluster-/explicit-mode provisioning.
-fn pinned(bounds: Bounds) -> Result<u32, CliError> {
-    (bounds.min == bounds.max)
-        .then_some(bounds.min)
-        .ok_or_else(|| {
-            CliError::new(
-                "cluster-mode pools take a single --replicas-per-shard (e.g. 2); \
-                 ranges are for flex-mode pools",
-            )
-        })
-}
-
-pub fn determine_family_update(
-    family_name: Option<String>,
-    default_family: bool,
-) -> Option<CapacityFamilyUpdate> {
-    if default_family {
-        Some(CapacityFamilyUpdate::CellDefault)
-    } else {
-        family_name.map(CapacityFamilyUpdate::Name)
-    }
 }
 
 pub fn determine_reserved_memory_update(
@@ -364,12 +229,12 @@ fn flex_provisioning_create(
 
 #[allow(clippy::too_many_arguments)]
 pub fn determine_provisioning_update(
-    mode: CapacityPoolProvisioningMode,
+    mode: PoolProvisioningMode,
     instance_type: Option<String>,
     shard_count: Option<u32>,
     replicas_per_shard: Option<Bounds>,
     capacity_gib: Option<Bounds>,
-    family: Option<CapacityFamilyUpdate>,
+    family: Option<PoolFamilyUpdate>,
     zones: Vec<String>,
     reserved_memory_percent: Option<ReservedMemoryPercent>,
 ) -> Result<Option<CapacityPoolProvisioningUpdate>, CliError> {
@@ -381,7 +246,7 @@ pub fn determine_provisioning_update(
         return Ok(None);
     }
     let update = match mode {
-        CapacityPoolProvisioningMode::Cluster if !has_flex_field => {
+        PoolProvisioningMode::Cluster if !has_flex_field => {
             let replicas_per_shard = replicas_per_shard.map(pinned).transpose()?;
             CapacityPoolProvisioningUpdate::Cluster {
                 instance_type,
@@ -391,21 +256,19 @@ pub fn determine_provisioning_update(
                 reserved_memory_percent,
             }
         }
-        CapacityPoolProvisioningMode::Flex if !has_cluster_field => {
-            CapacityPoolProvisioningUpdate::Flex {
-                capacity: capacity_gib.map(CapacityBounds::from),
-                replication: replicas_per_shard.map(ReplicationBounds::from),
-                family,
-                zones,
-            }
-        }
-        CapacityPoolProvisioningMode::Cluster => {
+        PoolProvisioningMode::Flex if !has_cluster_field => CapacityPoolProvisioningUpdate::Flex {
+            capacity: capacity_gib.map(CapacityBounds::from),
+            replication: replicas_per_shard.map(ReplicationBounds::from),
+            family,
+            zones,
+        },
+        PoolProvisioningMode::Cluster => {
             return Err(CliError::new(format!(
                 "Conflicting arguments: This is a cluster-mode pool, but --capacity-gib and --(default-)family are only for flex-mode pools.\n\n\
                  For a cluster-mode pool, update one or more of:\n{CLUSTER_POOL_UPDATE_ARGS_TEXT}",
             )));
         }
-        CapacityPoolProvisioningMode::Flex => {
+        PoolProvisioningMode::Flex => {
             return Err(CliError::new(format!(
                 "Conflicting arguments: This is a flex-mode pool, but --instance-type, --shard-count, --reserved-memory-percent and --default-reserved-memory are only for cluster-mode pools.\n\n\
                  For a flex-mode pool, specify one or more of:\n{FLEX_POOL_UPDATE_ARGS_TEXT}",
@@ -420,7 +283,7 @@ fn build_request_url(endpoint: String) -> String {
 }
 
 pub fn build_pool_update_body(
-    provisioning_mode: CapacityPoolProvisioningMode,
+    provisioning_mode: PoolProvisioningMode,
     provisioning_update: Option<CapacityPoolProvisioningUpdate>,
     metrics_config: Option<CustomerMetricsConfig>,
 ) -> Result<serde_json::Value, CliError> {
@@ -433,14 +296,14 @@ pub fn build_pool_update_body(
             metrics_config,
             // Server requires at least an empty "provisioning": { "my_mode": {} }
             provisioning: match provisioning_mode {
-                CapacityPoolProvisioningMode::Cluster => CapacityPoolProvisioningUpdate::Cluster {
+                PoolProvisioningMode::Cluster => CapacityPoolProvisioningUpdate::Cluster {
                     reserved_memory_percent: None,
                     instance_type: None,
                     shard_count: None,
                     replicas_per_shard: None,
                     zones: vec![],
                 },
-                CapacityPoolProvisioningMode::Flex => CapacityPoolProvisioningUpdate::Flex {
+                PoolProvisioningMode::Flex => CapacityPoolProvisioningUpdate::Flex {
                     capacity: None,
                     replication: None,
                     family: None,
@@ -536,27 +399,11 @@ pub async fn call_pool_instance_types_api(
 }
 
 #[cfg(test)]
-pub mod test_utils {
-    pub fn field_map<const N: usize>(
-        pairs: [(&str, serde_json::Value); N],
-    ) -> serde_json::Map<String, serde_json::Value> {
-        pairs
-            .into_iter()
-            .map(|(name, value)| (name.to_string(), value))
-            .collect()
-    }
-}
-
-#[cfg(test)]
 mod tests {
-    use super::test_utils::*;
     use super::*;
+    use crate::utils::{pool::PoolDiagnosticEntry, test::field_map};
 
     use serde_json::json;
-
-    fn parse_diagnostic(json: &str) -> CapacityPoolDiagnosticEntry {
-        serde_json::from_str(json).expect("should parse diagnostic")
-    }
 
     fn parse_pool(json: &str) -> CapacityPoolResponse {
         serde_json::from_str(json).expect("should parse a capacity pool")
@@ -847,7 +694,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_in_cluster_mode_with_one_field() {
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             Some(5),
             None,
@@ -877,7 +724,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_in_cluster_mode_with_all_fields() {
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             Some("r7g.xlarge".to_string()),
             Some(3),
             Some(bounds(2, 2)),
@@ -924,7 +771,7 @@ mod tests {
             ReservedMemoryPercent::Default,
         ] {
             let update = determine_provisioning_update(
-                CapacityPoolProvisioningMode::Cluster,
+                PoolProvisioningMode::Cluster,
                 None,
                 None,
                 None,
@@ -948,7 +795,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_rejects_reserved_memory_in_flex_mode() {
         let err = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             None,
@@ -970,7 +817,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_in_flex_mode_with_one_field() {
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             None,
@@ -1001,12 +848,12 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_in_flex_mode_with_all_fields() {
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             Some(bounds(1, 3)),
             Some(bounds(100, 500)),
-            Some(CapacityFamilyUpdate::Name("foo_bar".to_string())),
+            Some(PoolFamilyUpdate::Name("foo_bar".to_string())),
             strings(["use1-az1"]),
             None,
         )
@@ -1027,10 +874,7 @@ mod tests {
         let replication = replication.expect("replication should be updated");
         assert_eq!(1, replication.min_replicas_per_shard);
         assert_eq!(3, replication.max_replicas_per_shard);
-        assert_eq!(
-            Some(CapacityFamilyUpdate::Name("foo_bar".to_string())),
-            family
-        );
+        assert_eq!(Some(PoolFamilyUpdate::Name("foo_bar".to_string())), family);
         assert_eq!(strings(["use1-az1"]), zones);
     }
 
@@ -1039,7 +883,7 @@ mod tests {
         let zones = strings(["use1-az1", "use1-az2"]);
 
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             None,
             None,
@@ -1055,7 +899,7 @@ mod tests {
         assert_eq!(zones, got);
 
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             None,
@@ -1074,7 +918,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_with_only_replication() {
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             None,
             Some(bounds(2, 2)),
@@ -1093,7 +937,7 @@ mod tests {
         assert_eq!(Some(2), replicas_per_shard);
 
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             Some(bounds(1, 3)),
@@ -1114,7 +958,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_with_no_fields() {
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             None,
             None,
@@ -1127,7 +971,7 @@ mod tests {
         assert!(update.is_none());
 
         let update = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             None,
@@ -1144,18 +988,15 @@ mod tests {
     fn test_determine_provisioning_update_rejects_flex_fields_in_cluster_mode() {
         for (capacity_gib, family) in [
             (Some(bounds(100, 500)), None),
-            (
-                None,
-                Some(CapacityFamilyUpdate::Name("foo_bar".to_string())),
-            ),
+            (None, Some(PoolFamilyUpdate::Name("foo_bar".to_string()))),
             (
                 Some(bounds(100, 500)),
-                Some(CapacityFamilyUpdate::Name("foo_bar".to_string())),
+                Some(PoolFamilyUpdate::Name("foo_bar".to_string())),
             ),
         ] {
             let case = format!("capacity_gib={capacity_gib:?} family={family:?}");
             let err = determine_provisioning_update(
-                CapacityPoolProvisioningMode::Cluster,
+                PoolProvisioningMode::Cluster,
                 None,
                 None,
                 None,
@@ -1184,7 +1025,7 @@ mod tests {
         ] {
             let case = format!("instance_type={instance_type:?} shard_count={shard_count:?}");
             let err = determine_provisioning_update(
-                CapacityPoolProvisioningMode::Flex,
+                PoolProvisioningMode::Flex,
                 instance_type,
                 shard_count,
                 None,
@@ -1206,10 +1047,7 @@ mod tests {
 
     #[test]
     fn test_determine_provisioning_update_rejects_conflicting_fields_in_either_mode() {
-        for mode in [
-            CapacityPoolProvisioningMode::Cluster,
-            CapacityPoolProvisioningMode::Flex,
-        ] {
+        for mode in [PoolProvisioningMode::Cluster, PoolProvisioningMode::Flex] {
             let case = format!("{mode:?} mode");
             let err = determine_provisioning_update(
                 mode,
@@ -1237,7 +1075,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_requires_pinned_replication_in_cluster_mode() {
         let err = determine_provisioning_update(
-            CapacityPoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             None,
             Some(bounds(1, 3)),
@@ -1299,7 +1137,7 @@ mod tests {
                 min_replicas_per_shard: 1,
                 max_replicas_per_shard: 2,
             }),
-            family: Some(CapacityFamilyUpdate::Name("foo_bar".to_string())),
+            family: Some(PoolFamilyUpdate::Name("foo_bar".to_string())),
             zones: strings(["use1-az1"]),
         };
 
@@ -1353,7 +1191,7 @@ mod tests {
                 min_replicas_per_shard: 1,
                 max_replicas_per_shard: 2,
             }),
-            family: Some(CapacityFamilyUpdate::Name("foo_bar".to_string())),
+            family: Some(PoolFamilyUpdate::Name("foo_bar".to_string())),
             zones: strings(["use1-az1"]),
         };
 
@@ -1472,116 +1310,6 @@ mod tests {
     // Deserialization //
 
     #[test]
-    fn test_deserialize_diagnostic_by_its_kind() {
-        let diagnostic = parse_diagnostic(
-            r#"{
-                "insufficient_capacity": {
-                    "state": "active",
-                    "message": "Insufficient r7g.xlarge capacity in use1-az1.",
-                    "instance_type": "r7g.xlarge",
-                    "availability_zones": ["use1-az1"],
-                    "first_observed_epoch_seconds": 1719360000,
-                    "last_observed_epoch_seconds": 1719363600
-                }
-            }"#,
-        );
-
-        let CapacityPoolDiagnosticEntry::Parsed { kind, fields } = diagnostic else {
-            panic!("expected a recognized diagnostic");
-        };
-        assert_eq!("insufficient_capacity", kind);
-        assert!(!fields.is_empty());
-    }
-
-    #[test]
-    fn test_deserialize_diagnostic_with_various_field_types() {
-        let diagnostic = parse_diagnostic(
-            r#"{
-                "something_something": {
-                    "state": "active",
-                    "zones": ["use1-az1"],
-                    "observed": 1719360000
-                }
-            }"#,
-        );
-
-        let CapacityPoolDiagnosticEntry::Parsed { fields, .. } = diagnostic else {
-            panic!("expected a recognized diagnostic");
-        };
-        assert_eq!(Some(&json!("active")), fields.get("state"));
-        assert_eq!(Some(&json!(["use1-az1"])), fields.get("zones"));
-        assert_eq!(Some(&json!(1719360000)), fields.get("observed"));
-    }
-
-    #[test]
-    fn test_deserialize_diagnostic_fields_in_api_order() {
-        let diagnostic = parse_diagnostic(
-            r#"{
-                "insufficient_capacity": {
-                    "state": "active",
-                    "instance_type": "r7g.xlarge",
-                    "availability_zones": ["use1-az1"],
-                    "first_observed_epoch_seconds": 1719360000,
-                    "message": "hello world",
-                    "last_observed_epoch_seconds": 1719363600
-                }
-            }"#,
-        );
-
-        let CapacityPoolDiagnosticEntry::Parsed { fields, .. } = diagnostic else {
-            panic!("expected a recognized diagnostic");
-        };
-        assert_eq!(
-            vec![
-                "state",
-                "instance_type",
-                "availability_zones",
-                "first_observed_epoch_seconds",
-                "message",
-                "last_observed_epoch_seconds",
-            ],
-            fields.keys().collect::<Vec<&String>>()
-        );
-    }
-
-    #[test]
-    fn test_deserialize_diagnostic_as_raw_json_when_unrecognized() {
-        for (json, want) in [
-            (r#"{}"#, json!({})),
-            (r#"{"a": {}, "b": {}}"#, json!({"a": {}, "b": {}})),
-            (r#"{"answer": 42}"#, json!({"answer": 42})),
-            (r#""a""#, json!("a")),
-        ] {
-            let diagnostic = parse_diagnostic(json);
-            assert_eq!(
-                CapacityPoolDiagnosticEntry::Unparseable(want),
-                diagnostic,
-                "{json} should survive parsing as raw json, got {diagnostic:?}"
-            );
-        }
-    }
-
-    #[test]
-    fn test_deserialize_diagnostics_with_both_recognized_and_unrecognized() {
-        let diagnostics = serde_json::from_str::<CapacityPoolDiagnostics>(
-            r#"[{"answer": 42}, {"stuck": {"state": "active"}}]"#,
-        )
-        .expect("should parse all diagnostics")
-        .0;
-
-        assert_eq!(
-            vec![
-                CapacityPoolDiagnosticEntry::Unparseable(json!({"answer": 42})),
-                CapacityPoolDiagnosticEntry::Parsed {
-                    kind: "stuck".to_string(),
-                    fields: field_map([("state", json!("active"))]),
-                }
-            ],
-            diagnostics
-        );
-    }
-
-    #[test]
     fn test_deserialize_capacity_pool_in_flex_mode_with_all_fields() {
         let pool = parse_pool(
             r#"{
@@ -1625,7 +1353,7 @@ mod tests {
         assert_eq!(Some(2), pool.allocation.current_replicas_per_shard);
 
         assert_eq!(
-            vec![CapacityPoolDiagnosticEntry::Parsed {
+            vec![PoolDiagnosticEntry::Parsed {
                 kind: "stuck".to_string(),
                 fields: field_map([("state", json!("resolved"))]),
             }],
@@ -1702,7 +1430,7 @@ mod tests {
         assert_eq!(None, pool.allocation.current_replicas_per_shard);
 
         assert_eq!(
-            vec![CapacityPoolDiagnosticEntry::Parsed {
+            vec![PoolDiagnosticEntry::Parsed {
                 kind: "stuck".to_string(),
                 fields: field_map([("state", json!("resolved"))]),
             }],
@@ -1819,7 +1547,7 @@ mod tests {
         // Properly includes *empty* diagnostics
         // (different from the API excluding the field entirely):
         assert_eq!(
-            Vec::<CapacityPoolDiagnosticEntry>::new(),
+            Vec::<PoolDiagnosticEntry>::new(),
             pool.diagnostics.expect("should parse diagnostics").0,
         );
     }
@@ -1922,7 +1650,7 @@ mod tests {
         assert_eq!(None, pool.allocation.current_capacity_gib);
         assert_eq!(None, pool.allocation.current_replicas_per_shard);
         assert_eq!(
-            vec![CapacityPoolDiagnosticEntry::Parsed {
+            vec![PoolDiagnosticEntry::Parsed {
                 kind: "stuck".to_string(),
                 fields: field_map([("state", json!("resolved"))]),
             }],

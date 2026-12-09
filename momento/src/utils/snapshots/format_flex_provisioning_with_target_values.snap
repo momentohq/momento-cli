@@ -1,8 +1,8 @@
 ---
-source: momento/src/commands/capacity_pool/display.rs
+source: momento/src/utils/pool_display.rs
 expression: "format_flex_provisioning(&provisioning, &allocation)"
 ---
-- Capacity: 32..128 GiB
-- Replicas: 1..2 per shard
+- Capacity: 32..128 GiB (target 128)
+- Replicas: 1..2 per shard (target 1)
 - Family: foo_bar
 - Availability Zones: use1-az1

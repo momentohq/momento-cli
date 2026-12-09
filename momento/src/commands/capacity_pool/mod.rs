@@ -9,13 +9,14 @@ use crate::utils::{
         determine_metrics_config, determine_metrics_config_update,
         determine_metrics_config_update_with_defaults,
     },
+    pool::determine_family_update,
     user::{get_creds_for_profile, shorten_to_sdk_endpoint},
 };
 
 use pool_cli::*;
 use utils::{
-    determine_family_update, determine_provisioning_create, determine_provisioning_update,
-    determine_reserved_memory_update, missing_pool_update_args,
+    determine_provisioning_create, determine_provisioning_update, determine_reserved_memory_update,
+    missing_pool_update_args,
 };
 
 pub async fn run(

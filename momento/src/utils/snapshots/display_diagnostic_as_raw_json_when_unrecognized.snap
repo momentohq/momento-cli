@@ -1,0 +1,7 @@
+---
+source: momento/src/utils/pool_display.rs
+expression: "PoolDiagnosticEntry::Unparseable(json!({\"answer\": 42})).to_string()"
+---
+- Unrecognized diagnostic: {
+  "answer": 42
+}
