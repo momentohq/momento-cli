@@ -4,22 +4,14 @@ use clap::Parser;
 use crate::utils::parse_positive;
 
 // For help text over in `momento` validation:
-pub const S3_PERSISTENCE_ARGS_TEXT: &str =
+pub const S3_PERSISTENCE_CREATE_ARGS_TEXT: &str =
     "--s3-bucket\n--s3-region\n--s3-prefix\n(optionally:) --s3-role-arn";
+pub const S3_PERSISTENCE_UPDATE_ARGS_TEXT: &str =
+    "--s3-bucket\n--s3-region\n--s3-prefix\n--s3-role-arn or --remove-s3-role-arn";
 
 #[derive(Debug, Parser, Clone)]
 pub enum ObjectStoreCommand {
-    #[command(
-        about = "Create a Momento object store",
-        group(
-            clap::ArgGroup::new("persistence-specifier")
-                .required(true)
-        ),
-        group(
-            clap::ArgGroup::new("s3-persistence-field")
-                .multiple(true)
-        ),
-    )]
+    #[command(about = "Create a Momento object store")]
     Create {
         #[arg(
             long,
@@ -53,18 +45,14 @@ pub enum ObjectStoreCommand {
             long,
             value_parser = NonEmptyStringValueParser::new(),
             help = "S3 bucket to persist objects to",
-            value_name = "BUCKET",
-            requires_all = ["s3_region", "s3_prefix"],
-            groups = ["s3-persistence-field", "persistence-specifier"]
+            value_name = "BUCKET"
         )]
         s3_bucket: Option<String>,
         #[arg(
             long,
             value_parser = NonEmptyStringValueParser::new(),
             help = "AWS region of the S3 bucket",
-            value_name = "REGION",
-            requires_all = ["s3_bucket", "s3_prefix"],
-            group = "s3-persistence-field"
+            value_name = "REGION"
         )]
         s3_region: Option<String>,
         #[arg(
@@ -72,18 +60,14 @@ pub enum ObjectStoreCommand {
             value_parser = NonEmptyStringValueParser::new(),
             help = "Key prefix within the S3 bucket for this object store's objects, \
                     e.g. `my-store` (Objects are stored as `<prefix>/<key>`)",
-            value_name = "PREFIX",
-            requires_all = ["s3_bucket", "s3_region"],
-            group = "s3-persistence-field"
+            value_name = "PREFIX"
         )]
         s3_prefix: Option<String>,
         #[arg(
             long,
             value_parser = NonEmptyStringValueParser::new(),
             help = "IAM role Momento assumes to access your S3 bucket",
-            value_name = "IAM_ROLE",
-            requires_all = ["s3_bucket", "s3_region", "s3_prefix"],
-            group = "s3-persistence-field"
+            value_name = "IAM_ROLE"
         )]
         s3_role_arn: Option<String>,
 
@@ -91,9 +75,7 @@ pub enum ObjectStoreCommand {
             long,
             help = "Keep objects only in the pool's memory; they're lost \
                     once their cache TTL expires or they're evicted",
-            default_value_t = false,
-            conflicts_with = "s3-persistence-field",
-            group = "persistence-specifier"
+            default_value_t = false
         )]
         disable_persistence: bool,
     },
@@ -115,10 +97,6 @@ pub enum ObjectStoreCommand {
         group(
             clap::ArgGroup::new("update-field")
                 .required(true)
-                .multiple(true)
-        ),
-        group(
-            clap::ArgGroup::new("s3-persistence-field")
                 .multiple(true)
         ),
     )]
@@ -146,7 +124,7 @@ pub enum ObjectStoreCommand {
             value_parser = NonEmptyStringValueParser::new(),
             help = "New S3 bucket to persist objects to; omit to leave unchanged",
             value_name = "BUCKET",
-            groups = ["update-field", "s3-persistence-field"]
+            group = "update-field"
         )]
         s3_bucket: Option<String>,
         #[arg(
@@ -154,7 +132,7 @@ pub enum ObjectStoreCommand {
             value_parser = NonEmptyStringValueParser::new(),
             help = "New AWS region of the S3 bucket; omit to leave unchanged",
             value_name = "REGION",
-            groups = ["update-field", "s3-persistence-field"]
+            group = "update-field"
         )]
         s3_region: Option<String>,
         #[arg(
@@ -163,7 +141,7 @@ pub enum ObjectStoreCommand {
             help = "New key prefix within the S3 bucket, e.g. `my-store` \
                    (Objects are stored as `<prefix>/<key>`); omit to leave unchanged",
             value_name = "PREFIX",
-            groups = ["update-field", "s3-persistence-field"]
+            group = "update-field"
         )]
         s3_prefix: Option<String>,
         #[arg(
@@ -172,7 +150,7 @@ pub enum ObjectStoreCommand {
             help = "New IAM role Momento assumes to access your S3 bucket; \
                    omit to leave unchanged",
             value_name = "IAM_ROLE",
-            groups = ["update-field", "s3-persistence-field"]
+            group = "update-field"
         )]
         s3_role_arn: Option<String>,
         #[arg(
@@ -180,7 +158,7 @@ pub enum ObjectStoreCommand {
             help = "Stop assuming an IAM role for S3 persistence",
             default_value_t = false,
             conflicts_with = "s3_role_arn",
-            groups = ["update-field", "s3-persistence-field"]
+            group = "update-field"
         )]
         remove_s3_role_arn: bool,
 
@@ -188,7 +166,6 @@ pub enum ObjectStoreCommand {
             long,
             help = "Stop persisting to S3; objects live only in the pool's memory",
             default_value_t = false,
-            conflicts_with = "s3-persistence-field",
             group = "update-field"
         )]
         disable_persistence: bool,
