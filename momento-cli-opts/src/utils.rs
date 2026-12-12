@@ -67,7 +67,7 @@ pub fn parse_date(s: &str) -> Result<NaiveDate, String> {
         .map_err(|_| "Date must be in YYYY-MM-DD format".to_string())
 }
 
-pub fn parse_env<K, V>(s: &str) -> Result<(K, V), Box<dyn Error + Send + Sync + 'static>>
+pub fn parse_key_value<K, V>(s: &str) -> Result<(K, V), Box<dyn Error + Send + Sync + 'static>>
 where
     K: std::str::FromStr,
     K::Err: Error + Send + Sync + 'static,
@@ -76,8 +76,18 @@ where
 {
     let equals = s
         .find('=')
-        .ok_or_else(|| format!("invalid environment variable syntax: no `=` found in `{s}`"))?;
+        .ok_or_else(|| format!("invalid syntax: '{s}' is not in the form KEY=VALUE"))?;
     let key = s[..equals].parse()?;
     let value = s[equals + 1..].parse()?;
+    Ok((key, value))
+}
+
+// Rejects empty key name (i.e. '=VALUE').
+// Wrapper so that parse_key_value stays backward compatible for Function env vars.
+pub fn parse_nonempty_key_value(s: &str) -> Result<(String, String), Box<dyn Error + Send + Sync>> {
+    let (key, value) = parse_key_value::<String, String>(s)?;
+    if key.is_empty() {
+        return Err(format!("key cannot be empty in '{s}'").into());
+    }
     Ok((key, value))
 }

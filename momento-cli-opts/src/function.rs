@@ -1,7 +1,7 @@
 use clap::builder::NonEmptyStringValueParser;
 use clap::Parser;
 
-use crate::utils::parse_env;
+use crate::utils::parse_key_value;
 
 #[derive(Debug, Parser, Clone)]
 pub enum FunctionCommand {
@@ -51,7 +51,7 @@ pub enum FunctionCommand {
         #[arg(
             long = "env-var",
             short = 'E',
-            value_parser = parse_env::<String, String>,
+            value_parser = parse_key_value::<String, String>,
             help = "Environment variables to provide to your function. Example: -E KEY1=value_1 -E KEY2=value_2",
             value_name = "WASM"
         )]

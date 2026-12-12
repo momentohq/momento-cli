@@ -9,6 +9,7 @@ pub mod capacity_pool;
 mod custom_role;
 mod database;
 mod function;
+pub mod object;
 pub mod object_store;
 pub mod object_store_pool;
 mod topic;
@@ -19,6 +20,7 @@ pub use capacity_pool::{CapacityPoolCommand, CapacityPoolDiscoverCommand};
 pub use custom_role::CustomRoleCommand;
 pub use database::DatabaseCommand;
 pub use function::FunctionCommand;
+pub use object::ObjectCommand;
 pub use object_store::ObjectStoreCommand;
 pub use object_store_pool::{ObjectStorePoolCommand, ObjectStorePoolDiscoverCommand};
 pub use topic::TopicCommand;
@@ -187,6 +189,29 @@ pub enum Subcommand {
 
         #[command(subcommand)]
         operation: ObjectStoreCommand,
+    },
+
+    #[command(about = "Interact with the objects in your Momento object stores")]
+    Object {
+        #[arg(
+            long,
+            global = true,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "An explicit Momento API key to use [default: your profile's API key]"
+        )]
+        api_key: Option<String>,
+
+        #[arg(
+            long,
+            short,
+            global = true,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "An explicit hostname to use. Example: cell-us-east-1-1.prod.a.momentohq.com"
+        )]
+        endpoint: Option<String>,
+
+        #[command(subcommand)]
+        operation: ObjectCommand,
     },
 
     #[command(
