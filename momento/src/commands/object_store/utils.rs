@@ -162,6 +162,37 @@ fn build_request_url(endpoint: String, store_name: Option<String>) -> String {
     }
 }
 
+/// Percent-encodes everything but RFC 3986 unreserved characters, slashes included,
+/// so the store name and key each arrive as one path segment, exactly as given.
+fn encode_path_segment(segment: &str) -> String {
+    segment
+        .bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                (byte as char).to_string()
+            }
+            _ => format!("%{byte:02X}"),
+        })
+        .collect()
+}
+
+pub fn build_object_url(
+    endpoint: &str,
+    store_name: &str,
+    key: &str,
+    ttl_seconds: Option<u64>,
+) -> String {
+    let url = format!(
+        "{endpoint}/v2/objectstore/{}/{}",
+        encode_path_segment(store_name),
+        encode_path_segment(key),
+    );
+    match ttl_seconds {
+        None => url,
+        Some(ttl_seconds) => format!("{url}?ttl_seconds={ttl_seconds}"),
+    }
+}
+
 pub async fn call_store_api(
     method: Method,
     endpoint: String,
@@ -213,6 +244,40 @@ mod tests {
     use super::*;
 
     use serde_json::json;
+
+    // Object URLs //
+
+    #[test]
+    fn test_build_object_url() {
+        assert_eq!(
+            build_object_url("https://api.example.com", "my-store", "my-key", None),
+            "https://api.example.com/v2/objectstore/my-store/my-key"
+        );
+    }
+
+    #[test]
+    fn test_build_object_url_with_ttl() {
+        assert_eq!(
+            build_object_url("https://api.example.com", "my-store", "my-key", Some(60)),
+            "https://api.example.com/v2/objectstore/my-store/my-key?ttl_seconds=60"
+        );
+    }
+
+    #[test]
+    fn test_build_object_url_encodes_key() {
+        assert_eq!(
+            build_object_url("https://api.example.com", "my-store", "a/../b c?d#e%", None),
+            "https://api.example.com/v2/objectstore/my-store/a%2F..%2Fb%20c%3Fd%23e%25"
+        );
+    }
+
+    #[test]
+    fn test_build_object_url_encodes_non_ascii_key() {
+        assert_eq!(
+            build_object_url("https://api.example.com", "my-store", "café", None),
+            "https://api.example.com/v2/objectstore/my-store/caf%C3%A9"
+        );
+    }
 
     const ARN: &str = "arn:aws:iam::123456789012:role/my_object_store_persistence";
 

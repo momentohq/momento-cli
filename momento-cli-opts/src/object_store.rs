@@ -1,3 +1,5 @@
+use std::path::PathBuf;
+
 use clap::builder::NonEmptyStringValueParser;
 use clap::Parser;
 
@@ -196,4 +198,144 @@ pub enum ObjectStoreCommand {
 
     #[command(about = "List all your Momento object stores")]
     List {},
+
+    #[command(
+        about = "Store an object in a Momento object store",
+        group(
+            clap::ArgGroup::new("object-value")
+                .required(true)
+                .args(["value", "file"]),
+        ),
+    )]
+    PutObject {
+        #[arg(
+            long,
+            short,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "Name of the object store to put the object in",
+            value_name = "OBJECT_STORE"
+        )]
+        name: String,
+
+        #[arg(
+            long,
+            short,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "Key to store the object under",
+            value_name = "KEY"
+        )]
+        key: String,
+
+        #[arg(
+            long,
+            help = "Object contents, stored as UTF-8 bytes",
+            value_name = "VALUE"
+        )]
+        value: Option<String>,
+        #[arg(
+            long,
+            help = "File to read the object's contents from; `-` reads from stdin",
+            value_name = "PATH"
+        )]
+        file: Option<PathBuf>,
+
+        #[arg(
+            long,
+            value_parser = parse_positive,
+            help = "How long until the object expires (in seconds); \
+                    omit for no object-level expiry",
+            value_name = "TTL_SECONDS"
+        )]
+        ttl_seconds: Option<u64>,
+
+        #[arg(
+            long,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "Content type to store with the object, returned when it's read, \
+                    e.g. `application/json`",
+            value_name = "CONTENT_TYPE"
+        )]
+        content_type: Option<String>,
+
+        #[arg(
+            long = "metadata",
+            value_parser = parse_key_value,
+            help = "Metadata to store with the object, returned as a header when it's read; \
+                    repeat for multiple entries",
+            value_name = "KEY=VALUE"
+        )]
+        metadata: Vec<(String, String)>,
+
+        #[arg(
+            long = "tag",
+            value_parser = parse_key_value,
+            help = "Tag to attach to the object; repeat for multiple tags",
+            value_name = "KEY=VALUE"
+        )]
+        tags: Vec<(String, String)>,
+    },
+
+    #[command(about = "Get an object from a Momento object store")]
+    GetObject {
+        #[arg(
+            long,
+            short,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "Name of the object store to get the object from",
+            value_name = "OBJECT_STORE"
+        )]
+        name: String,
+
+        #[arg(
+            long,
+            short,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "Key of the object to get",
+            value_name = "KEY"
+        )]
+        key: String,
+
+        #[arg(
+            long,
+            short,
+            help = "File to write the object's contents to [default: stdout]",
+            value_name = "PATH"
+        )]
+        output: Option<PathBuf>,
+
+        #[arg(
+            long,
+            help = "Use a consistent read instead of the default balanced read",
+            default_value_t = false
+        )]
+        consistent_read: bool,
+    },
+
+    #[command(about = "Delete an object from a Momento object store")]
+    DeleteObject {
+        #[arg(
+            long,
+            short,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "Name of the object store to delete the object from",
+            value_name = "OBJECT_STORE"
+        )]
+        name: String,
+
+        #[arg(
+            long,
+            short,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "Key of the object to delete",
+            value_name = "KEY"
+        )]
+        key: String,
+    },
+}
+
+fn parse_key_value(s: &str) -> Result<(String, String), String> {
+    match s.split_once('=') {
+        Some((key, value)) if !key.is_empty() => Ok((key.to_string(), value.to_string())),
+        _ => Err(format!("'{s}' is not in the form KEY=VALUE")),
+    }
 }

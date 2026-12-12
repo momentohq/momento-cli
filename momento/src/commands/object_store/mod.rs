@@ -1,4 +1,5 @@
 mod display;
+mod object_cli;
 mod store_cli;
 mod utils;
 
@@ -6,6 +7,7 @@ use crate::error::CliError;
 use crate::utils::user::get_creds_for_profile;
 use momento_cli_opts::object_store::S3_PERSISTENCE_UPDATE_ARGS_TEXT;
 
+use object_cli::{delete_object, get_object, put_object, ObjectSource};
 use store_cli::*;
 use utils::{determine_persistence_create, determine_persistence_update};
 
@@ -107,6 +109,43 @@ pub async fn run(
         }
         momento_cli_opts::ObjectStoreCommand::List {} => {
             list_stores(api_endpoint, auth_token).await?
+        }
+        momento_cli_opts::ObjectStoreCommand::PutObject {
+            name,
+            key,
+            value,
+            file,
+            ttl_seconds,
+            content_type,
+            metadata,
+            tags,
+        } => {
+            let source = match (value, file) {
+                (Some(value), None) => ObjectSource::Value(value),
+                (None, Some(file)) => ObjectSource::File(file),
+                _ => unreachable!("The argument group guarantees exactly 1 of these"),
+            };
+            put_object(
+                api_endpoint,
+                auth_token,
+                name,
+                key,
+                source,
+                ttl_seconds,
+                content_type,
+                metadata,
+                tags,
+            )
+            .await?
+        }
+        momento_cli_opts::ObjectStoreCommand::GetObject {
+            name,
+            key,
+            output,
+            consistent_read,
+        } => get_object(api_endpoint, auth_token, name, key, output, consistent_read).await?,
+        momento_cli_opts::ObjectStoreCommand::DeleteObject { name, key } => {
+            delete_object(api_endpoint, auth_token, name, key).await?
         }
     }
     Ok(())
