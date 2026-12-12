@@ -9,6 +9,7 @@ use std::fmt::Debug;
 pub enum MomentoHttpData {
     Json(serde_json::Value),
     String(String),
+    Bytes(Vec<u8>),
 }
 
 #[derive(Deserialize)]
@@ -22,13 +23,14 @@ pub enum MomentoHttpResponse<T> {
     Unparseable(String),
 }
 
-async fn call_api(
+/// Sends the request, turning a non-success status into a `CliError`.
+async fn send_request(
     method: Method,
     request_url: String,
     auth_token: String,
     headers: Option<reqwest::header::HeaderMap>,
     data: Option<MomentoHttpData>,
-) -> Result<String, CliError> {
+) -> Result<reqwest::Response, CliError> {
     let req_client = reqwest::Client::builder().build()?;
     let request_builder = req_client
         .request(method.clone(), &request_url)
@@ -39,6 +41,7 @@ async fn call_api(
             .body(data.to_string())
             .header("content-type", "application/json"),
         Some(MomentoHttpData::String(data)) => request_builder.body(data),
+        Some(MomentoHttpData::Bytes(data)) => request_builder.body(data),
     };
     let request_builder = match headers {
         None => request_builder,
@@ -59,7 +62,7 @@ async fn call_api(
     );
 
     if status.is_success() {
-        Ok(response.text().await?)
+        Ok(response)
     } else {
         let error_text = response.text().await?;
         Err(CliError::new(if error_text.is_empty() {
@@ -79,6 +82,17 @@ async fn call_api(
     }
 }
 
+async fn call_api(
+    method: Method,
+    request_url: String,
+    auth_token: String,
+    headers: Option<reqwest::header::HeaderMap>,
+    data: Option<MomentoHttpData>,
+) -> Result<String, CliError> {
+    let response = send_request(method, request_url, auth_token, headers, data).await?;
+    Ok(response.text().await?)
+}
+
 pub async fn call_momento_http_api_raw(
     method: Method,
     request_url: String,
@@ -96,6 +110,30 @@ pub async fn call_momento_http_api_raw(
     .await?;
     info!("Response sent back from {method} {request_url}:\n{response_text}");
     Ok(response_text)
+}
+
+/// For APIs whose response body is arbitrary bytes rather than text or JSON.
+pub async fn call_momento_http_api_bytes(
+    method: Method,
+    request_url: String,
+    auth_token: String,
+    headers: Option<reqwest::header::HeaderMap>,
+    data: Option<MomentoHttpData>,
+) -> Result<Vec<u8>, CliError> {
+    let response = send_request(
+        method.clone(),
+        request_url.clone(),
+        auth_token,
+        headers,
+        data,
+    )
+    .await?;
+    let bytes = response.bytes().await?;
+    info!(
+        "Response sent back from {method} {request_url}: {} bytes",
+        bytes.len()
+    );
+    Ok(bytes.to_vec())
 }
 
 pub async fn call_momento_http_api<T: DeserializeOwned + Debug + Serialize>(

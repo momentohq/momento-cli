@@ -7,6 +7,7 @@ pub mod configure;
 pub mod custom_role;
 pub mod database;
 pub mod function;
+pub mod object;
 pub mod object_store;
 pub mod object_store_pool;
 pub mod topic;

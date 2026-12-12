@@ -120,6 +120,11 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
             endpoint,
             operation,
         } => commands::object_store::run(api_key, endpoint, operation, args).await?,
+        momento_cli_opts::Subcommand::Object {
+            api_key,
+            endpoint,
+            operation,
+        } => commands::object::run(api_key, endpoint, operation, args).await?,
     }
     Ok(())
 }
