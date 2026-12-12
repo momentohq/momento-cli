@@ -58,6 +58,7 @@ pub async fn run(
             s3_bucket,
             s3_region,
             s3_prefix,
+            remove_s3_prefix,
             s3_role_arn,
             remove_s3_role_arn,
             disable_persistence,
@@ -66,6 +67,7 @@ pub async fn run(
                 && s3_bucket.is_none()
                 && s3_region.is_none()
                 && s3_prefix.is_none()
+                && !remove_s3_prefix
                 && s3_role_arn.is_none()
                 && !remove_s3_role_arn
                 && !disable_persistence
@@ -85,6 +87,7 @@ pub async fn run(
                 s3_bucket,
                 s3_region,
                 s3_prefix,
+                remove_s3_prefix,
                 s3_role_arn,
                 remove_s3_role_arn,
                 disable_persistence,
