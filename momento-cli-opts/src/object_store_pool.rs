@@ -229,7 +229,7 @@ pub enum ObjectStorePoolDiscoverCommand {
     Families {},
 
     #[command(
-        about = "List the instance types available for your explicit-mode object store pools"
+        about = "List the instance types available for your cluster-mode object store pools"
     )]
     InstanceTypes {},
 }
