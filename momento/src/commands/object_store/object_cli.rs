@@ -39,13 +39,18 @@ fn header(name: &str, value: &str) -> Result<(HeaderName, HeaderValue), CliError
     Ok((header_name, header_value))
 }
 
-/// Request headers for the object's content type, `mo-meta-*` metadata and `mo-tag-*` tags.
+/// Request headers for the object's content type, `mo-persistence`, `mo-meta-*` metadata and `mo-tag-*` tags.
 fn put_headers(
     content_type: Option<String>,
+    ephemeral: bool,
     metadata: Vec<(String, String)>,
     tags: Vec<(String, String)>,
 ) -> Result<HeaderMap, CliError> {
     let mut headers = HeaderMap::new();
+    // Without the header, the server stores the object durably.
+    if ephemeral {
+        headers.insert("mo-persistence", HeaderValue::from_static("ephemeral"));
+    }
     if let Some(content_type) = content_type {
         let (_, value) = header(CONTENT_TYPE.as_str(), &content_type)?;
         headers.insert(CONTENT_TYPE, value);
@@ -67,11 +72,12 @@ pub async fn put_object(
     key: String,
     source: ObjectSource,
     ttl_seconds: Option<u64>,
+    ephemeral: bool,
     content_type: Option<String>,
     metadata: Vec<(String, String)>,
     tags: Vec<(String, String)>,
 ) -> Result<(), CliError> {
-    let headers = put_headers(content_type, metadata, tags)?;
+    let headers = put_headers(content_type, ephemeral, metadata, tags)?;
     let contents = source.read()?;
     let size = contents.len();
     call_momento_http_api_bytes(
@@ -151,18 +157,32 @@ mod tests {
     fn test_put_headers() {
         let headers = put_headers(
             Some("application/json".to_string()),
+            true,
             vec![("author".to_string(), "momento".to_string())],
             vec![("env".to_string(), "prod".to_string())],
         )
         .expect("headers to be valid");
-        assert_eq!(headers.len(), 3);
+        assert_eq!(headers.len(), 4);
         assert_eq!(headers[CONTENT_TYPE], "application/json");
+        assert_eq!(headers["mo-persistence"], "ephemeral");
         assert_eq!(headers["mo-meta-author"], "momento");
         assert_eq!(headers["mo-tag-env"], "prod");
     }
 
     #[test]
+    fn test_put_headers_omits_persistence_when_durable() {
+        let headers = put_headers(None, false, vec![], vec![]).expect("headers to be valid");
+        assert!(headers.is_empty());
+    }
+
+    #[test]
     fn test_put_headers_rejects_invalid_header_name() {
-        assert!(put_headers(None, vec![("bad key".to_string(), "v".to_string())], vec![]).is_err());
+        assert!(put_headers(
+            None,
+            false,
+            vec![("bad key".to_string(), "v".to_string())],
+            vec![]
+        )
+        .is_err());
     }
 }

@@ -250,6 +250,14 @@ pub enum ObjectStoreCommand {
 
         #[arg(
             long,
+            help = "Keep the object only in the pool's memory, never in the object store's \
+                    persistence; it's gone once the object store's cache TTL passes",
+            default_value_t = false
+        )]
+        ephemeral: bool,
+
+        #[arg(
+            long,
             value_parser = NonEmptyStringValueParser::new(),
             help = "Content type to store with the object, returned when it's read, \
                     e.g. `application/json`",
