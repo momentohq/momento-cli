@@ -2,7 +2,9 @@ use crate::error::CliError;
 use crate::utils::http::{
     call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
 };
-use momento_cli_opts::object_store::S3_PERSISTENCE_ARGS_TEXT;
+use momento_cli_opts::object_store::{
+    S3_PERSISTENCE_CREATE_ARGS_TEXT, S3_PERSISTENCE_UPDATE_ARGS_TEXT,
+};
 
 use http::Method;
 use serde::{Deserialize, Serialize};
@@ -50,6 +52,15 @@ pub struct ListObjectStoresResponse {
     pub object_stores: Vec<ObjectStoreResponse>,
 }
 
+/// A create-argument error, followed by what each persistence type needs.
+fn create_args_error(reason: &str) -> CliError {
+    CliError::new(format!(
+        "{reason}\n\n\
+         For S3 persistence, specify all of:\n{S3_PERSISTENCE_CREATE_ARGS_TEXT}\n\n\
+         For no persistence, use this flag:\n--disable-persistence",
+    ))
+}
+
 pub fn determine_persistence_create(
     s3_bucket: Option<String>,
     s3_region: Option<String>,
@@ -60,11 +71,7 @@ pub fn determine_persistence_create(
     let has_s3_field =
         s3_bucket.is_some() || s3_region.is_some() || s3_prefix.is_some() || s3_role_arn.is_some();
     match (has_s3_field, disable_persistence) {
-        (false, false) => Err(CliError::new(format!(
-            "Missing persistence configuration.\n\n\
-             For S3 persistence, specify all of:\n{S3_PERSISTENCE_ARGS_TEXT}\n\n\
-             For no persistence, use this flag:\n--disable-persistence",
-        ))),
+        (false, false) => Err(create_args_error("Missing persistence configuration.")),
         (true, false) => {
             if let (Some(bucket), Some(region), Some(prefix)) = (s3_bucket, s3_region, s3_prefix) {
                 Ok(ObjectStorePersistence::S3 {
@@ -74,17 +81,11 @@ pub fn determine_persistence_create(
                     role_arn: s3_role_arn,
                 })
             } else {
-                Err(CliError::new(
-                    // This should never happen; clap requires all S3 persistence args if any is provided.
-                    "Sorry, something went wrong!",
-                ))
+                Err(create_args_error("Missing argument(s)."))
             }
         }
         (false, true) => Ok(ObjectStorePersistence::None),
-        (true, true) => Err(CliError::new(
-            // This should never happen; clap allows at most 1 persistence configuration.
-            "Sorry, something went wrong!",
-        )),
+        (true, true) => Err(create_args_error("Conflicting argument(s).")),
     }
 }
 
@@ -133,17 +134,18 @@ pub fn determine_persistence_update(
                 } else {
                     Err(CliError::new(format!(
                         "Missing argument(s).\n\n\
-                         To enable S3 persistence, specify all of:\n{S3_PERSISTENCE_ARGS_TEXT}\n\n\
+                         To enable S3 persistence, specify all of:\n{S3_PERSISTENCE_CREATE_ARGS_TEXT}\n\n\
                          To disable persistence, use this flag:\n--disable-persistence",
                     )))
                 }
             }
         },
         (false, true) => Ok(Some(ObjectStorePersistence::None)),
-        (true, true) => Err(CliError::new(
-            // This should never happen; clap allows at most 1 persistence configuration.
-            "Sorry, something went wrong!",
-        )),
+        (true, true) => Err(CliError::new(format!(
+            "Conflicting arguments.\n\n\
+             To update S3 persistence, specify one or more of:\n{S3_PERSISTENCE_UPDATE_ARGS_TEXT}\n\n\
+             To disable persistence, use this flag:\n--disable-persistence",
+        ))),
     }
 }
 

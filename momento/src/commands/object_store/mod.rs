@@ -4,7 +4,7 @@ mod utils;
 
 use crate::error::CliError;
 use crate::utils::user::get_creds_for_profile;
-use momento_cli_opts::object_store::S3_PERSISTENCE_ARGS_TEXT;
+use momento_cli_opts::object_store::S3_PERSISTENCE_UPDATE_ARGS_TEXT;
 
 use store_cli::*;
 use utils::{determine_persistence_create, determine_persistence_update};
@@ -72,10 +72,10 @@ pub async fn run(
             {
                 return Err(CliError::new(format!(
                     "Missing argument(s).\
-                     \n\n\n    Update persistence by choosing one of:\
-                     \n\n  S3 persistence:\n{S3_PERSISTENCE_ARGS_TEXT}\
+                     \n\n\n    You must update your object store's persistence:\
+                     \n\n  S3 persistence (one or more of the following):\n{S3_PERSISTENCE_UPDATE_ARGS_TEXT}\
                      \n\n  No persistence:\n--disable-persistence\
-                     \n\n\n    And/or update your cache TTL by specifying:\
+                     \n\n\n    And/or update your object store's cache TTL:\
                      \n\n--cache-ttl-millis",
                 )));
             }
