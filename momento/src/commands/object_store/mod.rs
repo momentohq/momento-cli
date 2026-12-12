@@ -22,12 +22,6 @@ pub async fn run(
     let auth_token = credential_provider.auth_token().to_string();
 
     match operation {
-        momento_cli_opts::ObjectStoreCommand::Pool { operation: _ } => {
-            return Err(CliError::new(
-                // This should never happen; we handle pool commands in main.rs.
-                "Sorry, something went wrong!",
-            ));
-        }
         momento_cli_opts::ObjectStoreCommand::Create {
             pool_name,
             name,

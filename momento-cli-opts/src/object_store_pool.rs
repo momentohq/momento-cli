@@ -74,7 +74,7 @@ pub enum ObjectStorePoolCommand {
             long = "family",
             value_parser = NonEmptyStringValueParser::new(),
             help = "Flex mode: capacity family to use \
-                    [default is cell-dependent; see `momento object-store pool discover families`]"
+                    [default is cell-dependent; see `momento object-store-pool discover families`]"
         )]
         family: Option<String>,
         #[arg(
@@ -179,7 +179,7 @@ pub enum ObjectStorePoolCommand {
         #[arg(
             long,
             help = "Flex mode: pin to the cell's current default family \
-                    [see `momento object-store pool discover families`]",
+                    [see `momento object-store-pool discover families`]",
             default_value_t = false,
             conflicts_with = "family_name",
             group = "update-field"
