@@ -110,16 +110,16 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
             endpoint,
             operation,
         } => commands::database::run(api_key, endpoint, operation, args).await?,
+        momento_cli_opts::Subcommand::ObjectStorePool {
+            api_key,
+            endpoint,
+            operation,
+        } => commands::object_store_pool::run(api_key, endpoint, operation, args).await?,
         momento_cli_opts::Subcommand::ObjectStore {
             api_key,
             endpoint,
             operation,
-        } => match operation {
-            momento_cli_opts::ObjectStoreCommand::Pool { operation } => {
-                commands::object_store_pool::run(api_key, endpoint, operation, args).await?
-            }
-            _ => commands::object_store::run(api_key, endpoint, operation, args).await?,
-        },
+        } => commands::object_store::run(api_key, endpoint, operation, args).await?,
     }
     Ok(())
 }

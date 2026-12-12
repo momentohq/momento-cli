@@ -143,6 +143,29 @@ pub enum Subcommand {
         operation: DatabaseCommand,
     },
 
+    #[command(about = "Interact with your Momento object store pools")]
+    ObjectStorePool {
+        #[arg(
+            long,
+            global = true,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "An explicit Momento API key to use [default: your profile's API key]"
+        )]
+        api_key: Option<String>,
+
+        #[arg(
+            long,
+            short,
+            global = true,
+            value_parser = NonEmptyStringValueParser::new(),
+            help = "An explicit hostname to use. Example: cell-us-east-1-1.prod.a.momentohq.com"
+        )]
+        endpoint: Option<String>,
+
+        #[command(subcommand)]
+        operation: ObjectStorePoolCommand,
+    },
+
     #[command(about = "Interact with your Momento object stores")]
     ObjectStore {
         #[arg(

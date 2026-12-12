@@ -1,7 +1,6 @@
 use clap::builder::NonEmptyStringValueParser;
 use clap::Parser;
 
-use crate::object_store_pool::ObjectStorePoolCommand;
 use crate::utils::parse_positive;
 
 // For help text over in `momento` validation:
@@ -10,12 +9,6 @@ pub const S3_PERSISTENCE_ARGS_TEXT: &str =
 
 #[derive(Debug, Parser, Clone)]
 pub enum ObjectStoreCommand {
-    #[command(about = "Interact with your Momento object store pools")]
-    Pool {
-        #[command(subcommand)]
-        operation: ObjectStorePoolCommand,
-    },
-
     #[command(
         about = "Create a Momento object store",
         group(
