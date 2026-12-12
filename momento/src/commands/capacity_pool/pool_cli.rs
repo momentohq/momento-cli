@@ -201,7 +201,7 @@ pub async fn discover_instance_types(
                 console_data!("No instance types are available to you");
             } else {
                 console_data!(
-                    "For explicit-mode capacity pools, you can use these instance types:\n\n{}",
+                    "For cluster-mode capacity pools, you can use these instance types:\n\n{}",
                     instance_types.join("\n")
                 );
             }

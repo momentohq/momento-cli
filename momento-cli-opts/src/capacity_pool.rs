@@ -293,6 +293,6 @@ pub enum CapacityPoolDiscoverCommand {
     #[command(about = "List the capacity families available for your flex-mode capacity pools")]
     Families {},
 
-    #[command(about = "List the instance types available for your explicit-mode capacity pools")]
+    #[command(about = "List the instance types available for your cluster-mode capacity pools")]
     InstanceTypes {},
 }
