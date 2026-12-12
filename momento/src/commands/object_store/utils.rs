@@ -16,6 +16,7 @@ pub enum ObjectStorePersistence {
     S3 {
         bucket: String,
         region: String,
+        #[serde(default)]
         prefix: String,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         role_arn: Option<String>,
@@ -73,11 +74,11 @@ pub fn determine_persistence_create(
     match (has_s3_field, disable_persistence) {
         (false, false) => Err(create_args_error("Missing persistence configuration.")),
         (true, false) => {
-            if let (Some(bucket), Some(region), Some(prefix)) = (s3_bucket, s3_region, s3_prefix) {
+            if let (Some(bucket), Some(region)) = (s3_bucket, s3_region) {
                 Ok(ObjectStorePersistence::S3 {
                     bucket,
                     region,
-                    prefix,
+                    prefix: s3_prefix.unwrap_or_default(),
                     role_arn: s3_role_arn,
                 })
             } else {
@@ -89,10 +90,12 @@ pub fn determine_persistence_create(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn determine_persistence_update(
     s3_bucket: Option<String>,
     s3_region: Option<String>,
     s3_prefix: Option<String>,
+    remove_s3_prefix: bool,
     s3_role_arn: Option<String>,
     remove_s3_role_arn: bool,
     disable_persistence: bool,
@@ -101,6 +104,7 @@ pub fn determine_persistence_update(
     let has_s3_field = s3_bucket.is_some()
         || s3_region.is_some()
         || s3_prefix.is_some()
+        || remove_s3_prefix
         || s3_role_arn.is_some()
         || remove_s3_role_arn;
     match (has_s3_field, disable_persistence) {
@@ -114,7 +118,11 @@ pub fn determine_persistence_update(
             } => Ok(Some(ObjectStorePersistence::S3 {
                 bucket: s3_bucket.unwrap_or(default_bucket),
                 region: s3_region.unwrap_or(default_region),
-                prefix: s3_prefix.unwrap_or(default_prefix),
+                prefix: if remove_s3_prefix {
+                    String::new()
+                } else {
+                    s3_prefix.unwrap_or(default_prefix)
+                },
                 role_arn: if remove_s3_role_arn {
                     None
                 } else {
@@ -122,13 +130,11 @@ pub fn determine_persistence_update(
                 },
             })),
             ObjectStorePersistence::None => {
-                if let (Some(bucket), Some(region), Some(prefix)) =
-                    (s3_bucket, s3_region, s3_prefix)
-                {
+                if let (Some(bucket), Some(region)) = (s3_bucket, s3_region) {
                     Ok(Some(ObjectStorePersistence::S3 {
                         bucket,
                         region,
-                        prefix,
+                        prefix: s3_prefix.unwrap_or_default(),
                         role_arn: s3_role_arn,
                     }))
                 } else {
@@ -357,6 +363,7 @@ mod tests {
             None,
             Some("us-new-1".to_string()),
             Some("new".to_string()),
+            false,
             None,
             false,
             false,
@@ -395,6 +402,7 @@ mod tests {
             None,
             None,
             None,
+            false,
             Some(new_arn.to_string()),
             false,
             false,
@@ -427,11 +435,50 @@ mod tests {
     }
 
     #[test]
+    fn test_determine_persistence_update_removes_prefix() {
+        let update = determine_persistence_update(
+            None,
+            None,
+            None,
+            true,
+            None,
+            false,
+            false,
+            ObjectStorePersistence::S3 {
+                bucket: "my-bucket-old".to_string(),
+                region: "us-old-1".to_string(),
+                prefix: "old-".to_string(),
+                role_arn: Some(ARN.to_string()),
+            },
+        )
+        .expect("update should succeed");
+
+        let Some(ObjectStorePersistence::S3 {
+            bucket,
+            region,
+            prefix,
+            role_arn,
+        }) = update
+        else {
+            panic!("expected S3 persistence, got {:?}", update);
+        };
+        assert_eq!("my-bucket-old", bucket);
+        assert_eq!("us-old-1", region);
+        assert_eq!("", prefix);
+        assert_eq!(
+            ARN,
+            role_arn.expect("should have role ARN"),
+            "should use new role ARN"
+        );
+    }
+
+    #[test]
     fn test_determine_persistence_update_removes_role_arn() {
         let update = determine_persistence_update(
             None,
             None,
             None,
+            false,
             None,
             true,
             false,
@@ -465,6 +512,7 @@ mod tests {
             None,
             Some("us-new-1".to_string()),
             Some("new".to_string()),
+            false,
             None,
             false,
             false,
@@ -476,11 +524,41 @@ mod tests {
             None,
             None,
             None,
+            false,
             None,
             true,
             false,
             ObjectStorePersistence::None,
         )
         .is_err());
+    }
+
+    #[test]
+    fn test_determine_persistence_update_enables_s3() {
+        let update = determine_persistence_update(
+            Some("my-bucket-new".to_string()),
+            Some("us-new-1".to_string()),
+            None,
+            false,
+            None,
+            false,
+            false,
+            ObjectStorePersistence::None,
+        )
+        .expect("update should succeed");
+
+        let Some(ObjectStorePersistence::S3 {
+            bucket,
+            region,
+            prefix,
+            role_arn,
+        }) = update
+        else {
+            panic!("expected S3 persistence, got {:?}", update);
+        };
+        assert_eq!("my-bucket-new", bucket);
+        assert_eq!("us-new-1", region);
+        assert_eq!("", prefix);
+        assert!(role_arn.is_none());
     }
 }

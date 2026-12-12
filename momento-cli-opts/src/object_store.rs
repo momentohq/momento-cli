@@ -5,9 +5,9 @@ use crate::utils::parse_positive;
 
 // For help text over in `momento` validation:
 pub const S3_PERSISTENCE_CREATE_ARGS_TEXT: &str =
-    "--s3-bucket\n--s3-region\n--s3-prefix\n(optionally:) --s3-role-arn";
+    "--s3-bucket\n--s3-region\n(optionally:) --s3-prefix\n(optionally:) --s3-role-arn";
 pub const S3_PERSISTENCE_UPDATE_ARGS_TEXT: &str =
-    "--s3-bucket\n--s3-region\n--s3-prefix\n--s3-role-arn or --remove-s3-role-arn";
+    "--s3-bucket\n--s3-region\n--s3-prefix or --remove-s3-prefix\n--s3-role-arn or --remove-s3-role-arn";
 
 #[derive(Debug, Parser, Clone)]
 pub enum ObjectStoreCommand {
@@ -59,7 +59,8 @@ pub enum ObjectStoreCommand {
             long,
             value_parser = NonEmptyStringValueParser::new(),
             help = "Key prefix within the S3 bucket for this object store's objects, \
-                    e.g. `my-store` (Objects are stored as `<prefix>/<key>`)",
+                    e.g. `my-store` (Objects are stored as `<prefix>/<key>`); \
+                    omit to use the bucket root",
             value_name = "PREFIX"
         )]
         s3_prefix: Option<String>,
@@ -135,6 +136,7 @@ pub enum ObjectStoreCommand {
             group = "update-field"
         )]
         s3_region: Option<String>,
+
         #[arg(
             long,
             value_parser = NonEmptyStringValueParser::new(),
@@ -144,6 +146,15 @@ pub enum ObjectStoreCommand {
             group = "update-field"
         )]
         s3_prefix: Option<String>,
+        #[arg(
+            long,
+            help = "Stop using a key prefix; objects go at the S3 bucket root",
+            default_value_t = false,
+            conflicts_with = "s3_prefix",
+            group = "update-field"
+        )]
+        remove_s3_prefix: bool,
+
         #[arg(
             long,
             value_parser = NonEmptyStringValueParser::new(),
