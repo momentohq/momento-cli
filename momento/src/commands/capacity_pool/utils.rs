@@ -509,6 +509,8 @@ pub async fn call_pool_get_api(
     .await? {
         MomentoHttpResponse::Parsed(response) => match response {
             GetCapacityPoolResponse::CapacityPool(pool) => Ok(MomentoHttpResponse::Parsed(pool)),
+            // Server's old static routes for families, instance types, etc. overlap with the /<name> routes,
+            // so handle if those static routes respond:
             GetCapacityPoolResponse::Families(_) => Err(CliError::new("'families' is not a valid capacity pool name. Do you mean `momento pool discover families`?")),
             GetCapacityPoolResponse::InstanceTypes(_) => Err(CliError::new("'instance_types' is not a valid capacity pool name. Do you mean `momento pool discover instance-types`?")),
         }
