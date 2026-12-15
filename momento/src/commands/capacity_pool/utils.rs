@@ -248,6 +248,7 @@ pub struct DiscoverInstanceTypesResponse {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[expect(clippy::large_enum_variant, reason = "short-lived return value")]
 #[serde(untagged)]
 pub enum GetCapacityPoolResponse {
     CapacityPool(CapacityPoolResponse),
