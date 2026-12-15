@@ -489,29 +489,22 @@ pub async fn call_pool_get_api(
     pool_name: String,
     data: Option<serde_json::Value>,
 ) -> Result<MomentoHttpResponse<CapacityPoolResponse>, CliError> {
-    let url = build_request_url(endpoint);
     // Parse as a pool first, so the --verbose log gives a detailed parse error.
-    let response = call_momento_http_api::<CapacityPoolResponse>(
-        Method::GET,
-        format!("{url}/{pool_name}"),
-        auth_token,
-        None,
-        data.map(MomentoHttpData::Json),
-    )
-    .await?;
+    let response =
+        call_pool_api(Method::GET, endpoint, auth_token, pool_name.clone(), data).await?;
     // Server's old static routes for families, instance types, etc. overlap with the /<name> routes,
     // so handle if those static routes respond:
-    if let MomentoHttpResponse::Unparseable(response_text) = &response {
-        if serde_json::from_str::<DiscoverFamiliesResponse>(response_text).is_ok() {
+    if let MomentoHttpResponse::Unparseable(text) = &response {
+        let command = if serde_json::from_str::<DiscoverFamiliesResponse>(text).is_ok() {
+            Some("momento pool discover families")
+        } else if serde_json::from_str::<DiscoverInstanceTypesResponse>(text).is_ok() {
+            Some("momento pool discover instance-types")
+        } else {
+            None
+        };
+        if let Some(command) = command {
             return Err(CliError::new(format!(
-                "'{pool_name}' is not a valid capacity pool name. \
-                 Do you mean `momento pool discover families`?",
-            )));
-        }
-        if serde_json::from_str::<DiscoverInstanceTypesResponse>(response_text).is_ok() {
-            return Err(CliError::new(format!(
-                "'{pool_name}' is not a valid capacity pool name. \
-                 Do you mean `momento pool discover instance-types`?",
+                "'{pool_name}' is not a valid capacity pool name. Do you mean `{command}`?",
             )));
         }
     }
