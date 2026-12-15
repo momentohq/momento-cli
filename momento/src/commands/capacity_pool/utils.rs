@@ -247,6 +247,13 @@ pub struct DiscoverInstanceTypesResponse {
     pub instance_types: Vec<String>,
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub enum GetCapacityPoolResponse {
+    CapacityPool(CapacityPoolResponse),
+    Families(DiscoverFamiliesResponse),
+    InstanceTypes(DiscoverInstanceTypesResponse),
+}
+
 /// The single, pinned `--replicas-per-shard` that's required by cluster-/explicit-mode provisioning.
 fn pinned(bounds: Bounds) -> Result<u32, CliError> {
     (bounds.min == bounds.max)
@@ -475,6 +482,23 @@ pub async fn call_pool_api(
     let url = build_request_url(endpoint);
     call_momento_http_api(
         method,
+        format!("{url}/{pool_name}"),
+        auth_token,
+        None,
+        data.map(MomentoHttpData::Json),
+    )
+    .await
+}
+
+pub async fn call_pool_get_api(
+    endpoint: String,
+    auth_token: String,
+    pool_name: String,
+    data: Option<serde_json::Value>,
+) -> Result<MomentoHttpResponse<GetCapacityPoolResponse>, CliError> {
+    let url = build_request_url(endpoint);
+    call_momento_http_api(
+        Method::GET,
         format!("{url}/{pool_name}"),
         auth_token,
         None,

@@ -1,7 +1,8 @@
 use super::utils::{
     build_pool_update_body, call_pool_api, call_pool_delete_api, call_pool_families_api,
-    call_pool_instance_types_api, call_pool_list_api, CapacityPool, CapacityPoolProvisioning,
-    CapacityPoolProvisioningMode, CapacityPoolProvisioningUpdate, CapacityPoolResponse,
+    call_pool_get_api, call_pool_instance_types_api, call_pool_list_api, CapacityPool,
+    CapacityPoolProvisioning, CapacityPoolProvisioningMode, CapacityPoolProvisioningUpdate,
+    CapacityPoolResponse, GetCapacityPoolResponse,
 };
 use crate::commands::capacity_pool::utils::{
     DiscoverFamiliesResponse, DiscoverInstanceTypesResponse, ListCapacityPoolsResponse,
@@ -46,9 +47,11 @@ pub async fn get_status(
     auth_token: String,
     name: String,
 ) -> Result<(), CliError> {
-    match call_pool_api(Method::GET, endpoint, auth_token, name, None).await? {
-        Parsed(pool) => {
-            console_data!("{}", pool.status);
+    match call_pool_get_api(endpoint, auth_token, name, None).await? {
+        Parsed(response) => match response {
+            GetCapacityPoolResponse::CapacityPool(pool) => console_data!("{}", pool.status),
+            GetCapacityPoolResponse::Families(_) => console_data!("'families' is not a valid capacity pool name. Did you mean to `momento pool discover families`?"),
+            GetCapacityPoolResponse::InstanceTypes(_) => console_data!("'instance_types' is not a valid capacity pool name. Did you mean to `momento pool discover instance-types`?"),
         }
         Unparseable(response_text) => {
             if response_text.is_empty() {
@@ -66,9 +69,11 @@ pub async fn describe_pool(
     auth_token: String,
     name: String,
 ) -> Result<(), CliError> {
-    match call_pool_api(Method::GET, endpoint, auth_token, name, None).await? {
-        Parsed(pool) => {
-            console_data!("Your capacity pool:\n\n{pool}");
+    match call_pool_get_api(endpoint, auth_token, name, None).await? {
+        Parsed(response) => match response {
+            GetCapacityPoolResponse::CapacityPool(pool) => console_data!("Your capacity pool:\n\n{pool}"),
+            GetCapacityPoolResponse::Families(_) => console_data!("'families' is not a valid capacity pool name. Did you mean to `momento pool discover families`?"),
+            GetCapacityPoolResponse::InstanceTypes(_) => console_data!("'instance_types' is not a valid capacity pool name. Did you mean to `momento pool discover instance-types`?"),
         }
         Unparseable(response_text) => {
             if response_text.is_empty() {
@@ -87,8 +92,12 @@ pub async fn fetch_pool(
     auth_token: String,
     name: String,
 ) -> Result<CapacityPoolResponse, CliError> {
-    match call_pool_api(Method::GET, endpoint, auth_token, name.clone(), None).await? {
-        Parsed(pool) => Ok(pool),
+    match call_pool_get_api(endpoint, auth_token, name.clone(), None).await? {
+        Parsed(response) => match response {
+            GetCapacityPoolResponse::CapacityPool(pool) => Ok(pool),
+            GetCapacityPoolResponse::Families(_) => Err(CliError::new("'families' is not a valid capacity pool name. Did you mean to `momento pool discover families`?")),
+            GetCapacityPoolResponse::InstanceTypes(_) => Err(CliError::new("'instance_types' is not a valid capacity pool name. Did you mean to `momento pool discover instance-types`?")),
+        }
         Unparseable(response_text) => Err(CliError::new(format!(
             "Couldn't read the current details of capacity pool {name}"
         ))

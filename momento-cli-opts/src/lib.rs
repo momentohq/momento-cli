@@ -9,7 +9,7 @@ use chrono::NaiveDate;
 use std::time::Duration;
 use utils::{
     parse_bounds, parse_date, parse_positive, parse_positive_bounds, parse_to_json,
-    validate_capacity_pool_name, MovedCommandArgs,
+    MovedCommandArgs,
 };
 pub use utils::{Bounds, ROLE_PERMISSIONS_SAMPLE};
 
@@ -591,7 +591,7 @@ pub enum CapacityPoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_capacity_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the capacity pool you want to get the status of",
             value_name = "POOL"
         )]
@@ -602,7 +602,7 @@ pub enum CapacityPoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_capacity_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the capacity pool you want to describe",
             value_name = "POOL"
         )]
