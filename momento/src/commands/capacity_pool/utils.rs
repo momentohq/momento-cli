@@ -417,6 +417,10 @@ fn build_request_url(endpoint: String) -> String {
     format!("{endpoint}/capacity_pool")
 }
 
+fn build_discover_request_url(endpoint: String, what: &str) -> String {
+    format!("{endpoint}/discover/capacity_pool/{what}")
+}
+
 pub fn build_pool_update_body(
     provisioning_mode: CapacityPoolProvisioningMode,
     provisioning_update: Option<CapacityPoolProvisioningUpdate>,
@@ -479,6 +483,34 @@ pub async fn call_pool_api(
     .await
 }
 
+pub async fn call_pool_get_api(
+    endpoint: String,
+    auth_token: String,
+    pool_name: String,
+    data: Option<serde_json::Value>,
+) -> Result<MomentoHttpResponse<CapacityPoolResponse>, CliError> {
+    // Parse as a pool first, so the --verbose log gives a detailed parse error.
+    let response =
+        call_pool_api(Method::GET, endpoint, auth_token, pool_name.clone(), data).await?;
+    // Server's old static routes for families, instance types, etc. overlap with the /<name> routes,
+    // so handle if those static routes respond:
+    if let MomentoHttpResponse::Unparseable(text) = &response {
+        let command = if serde_json::from_str::<DiscoverFamiliesResponse>(text).is_ok() {
+            Some("momento pool discover families")
+        } else if serde_json::from_str::<DiscoverInstanceTypesResponse>(text).is_ok() {
+            Some("momento pool discover instance-types")
+        } else {
+            None
+        };
+        if let Some(command) = command {
+            return Err(CliError::new(format!(
+                "'{pool_name}' is not a valid capacity pool name. Do you mean `{command}`?",
+            )));
+        }
+    }
+    Ok(response)
+}
+
 pub async fn call_pool_delete_api(
     endpoint: String,
     auth_token: String,
@@ -507,10 +539,9 @@ pub async fn call_pool_families_api(
     endpoint: String,
     auth_token: String,
 ) -> Result<MomentoHttpResponse<DiscoverFamiliesResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::GET,
-        format!("{url}/families"),
+        build_discover_request_url(endpoint, "families"),
         auth_token,
         None,
         None,
@@ -522,10 +553,9 @@ pub async fn call_pool_instance_types_api(
     endpoint: String,
     auth_token: String,
 ) -> Result<MomentoHttpResponse<DiscoverInstanceTypesResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::GET,
-        format!("{url}/instance_types"),
+        build_discover_request_url(endpoint, "instance_types"),
         auth_token,
         None,
         None,
