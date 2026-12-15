@@ -496,16 +496,23 @@ pub async fn call_pool_get_api(
     auth_token: String,
     pool_name: String,
     data: Option<serde_json::Value>,
-) -> Result<MomentoHttpResponse<GetCapacityPoolResponse>, CliError> {
+) -> Result<MomentoHttpResponse<CapacityPoolResponse>, CliError> {
     let url = build_request_url(endpoint);
-    call_momento_http_api(
+    match call_momento_http_api::<GetCapacityPoolResponse>(
         Method::GET,
         format!("{url}/{pool_name}"),
         auth_token,
         None,
         data.map(MomentoHttpData::Json),
     )
-    .await
+    .await? {
+        MomentoHttpResponse::Parsed(response) => match response {
+            GetCapacityPoolResponse::CapacityPool(pool) => Ok(MomentoHttpResponse::Parsed(pool)),
+            GetCapacityPoolResponse::Families(_) => Err(CliError::new("'families' is not a valid capacity pool name. Do you mean `momento pool discover families`?")),
+            GetCapacityPoolResponse::InstanceTypes(_) => Err(CliError::new("'instance_types' is not a valid capacity pool name. Do you mean `momento pool discover instance-types`?")),
+        }
+        MomentoHttpResponse::Unparseable(response_text) => Ok(MomentoHttpResponse::Unparseable(response_text))
+    }
 }
 
 pub async fn call_pool_delete_api(
