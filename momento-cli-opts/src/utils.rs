@@ -102,7 +102,6 @@ pub fn validate_capacity_pool_name(s: &str) -> Result<String, String> {
     if api_paths.contains(&s) {
         // Gives a nicer error for e.g.:
         // `pool describe -n families` (GET /capacity_pool/families lists the available flex-mode families)
-        // `pool create -n families` (405 Method Not Allowed)
         return Err(format!(
             "\"{s}\" is a reserved keyword and cannot be used as a capacity pool name"
         ));
