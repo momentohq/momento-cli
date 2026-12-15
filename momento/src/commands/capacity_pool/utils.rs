@@ -248,6 +248,7 @@ pub struct DiscoverInstanceTypesResponse {
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(untagged)]
 pub enum GetCapacityPoolResponse {
     CapacityPool(CapacityPoolResponse),
     Families(DiscoverFamiliesResponse),
