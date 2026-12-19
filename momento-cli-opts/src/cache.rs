@@ -252,3 +252,28 @@ pub enum CacheCommand {
         key_option: Option<String>,
     },
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_set_accepts_ttl_seconds_and_legacy_ttl() {
+        for option in ["--ttl-seconds", "--ttl"] {
+            match CacheCommand::try_parse_from(["cache", "set", "key", "value", option, "60"]) {
+                Ok(CacheCommand::Set { ttl_seconds, .. }) => assert_eq!(ttl_seconds, Some(60)),
+                other => panic!("unexpected result for {option}: {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn test_set_default_accepts_ttl_seconds_and_legacy_ttl() {
+        for option in ["--ttl-seconds", "--ttl"] {
+            match CacheCommand::try_parse_from(["cache", "set-default", "my-cache", option, "60"]) {
+                Ok(CacheCommand::SetDefault { ttl_seconds, .. }) => assert_eq!(ttl_seconds, 60),
+                other => panic!("unexpected result for {option}: {other:?}"),
+            }
+        }
+    }
+}

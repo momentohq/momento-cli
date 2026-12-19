@@ -22,7 +22,7 @@ momento configure
 momento cache create example-cache
 
 # escreva e leia valores do seu cache
-momento cache set key value --ttl 100 --cache example-cache
+momento cache set key value --ttl-seconds 100 --cache example-cache
 momento cache get key --cache example-cache
 
 ```
@@ -92,7 +92,7 @@ Para atualizar sem perfil, use os mesmos comandos anteriores.
 ```
 # use default profile
 momento cache create example-cache
-momento cache set key value --ttl 100 --cache example-cache
+momento cache set key value --ttl-seconds 100 --cache example-cache
 momento cache get key --cache example-cache
 ```
 
@@ -101,7 +101,7 @@ Você também pode especificar seu perfil desejado.
 ```
 # usar new-profile
 momento cache create example-cache --profile new-profile
-momento cache set key value --ttl 100 --cache example-cache --profile new-profile
+momento cache set key value --ttl-seconds 100 --cache example-cache --profile new-profile
 momento cache get key --cache example-cache --profile new-profile
 ```
 

@@ -87,7 +87,7 @@ the appropriate installation steps above.
 momento configure
 
 # Create your default cache
-momento cache set-default default-cache --ttl 600
+momento cache set-default default-cache --ttl-seconds 600
 
 # Set and Get values from your default cache, with default ttl
 momento cache set key value
@@ -97,7 +97,7 @@ momento cache get key
 momento cache create example-cache
 
 # Set and Get values from a non-default cache with a different ttl
-momento cache set key value --ttl 100 --cache example-cache
+momento cache set key value --ttl-seconds 100 --cache example-cache
 momento cache get key --cache example-cache
 ```
 
@@ -129,7 +129,7 @@ To update your desired profile, use the same command as above.
 ```
 # use default profile
 momento cache create example-cache
-momento cache set key value --ttl 100 --cache example-cache
+momento cache set key value --ttl-seconds 100 --cache example-cache
 momento cache get key --cache example-cache
 ```
 
@@ -138,7 +138,7 @@ You can also specify your desired profile.
 ```
 # use new-profile
 momento cache create example-cache --profile new-profile
-momento cache set key value --ttl 100 --cache example-cache --profile new-profile
+momento cache set key value --ttl-seconds 100 --cache example-cache --profile new-profile
 momento cache get key --cache example-cache --profile new-profile
 ```
 

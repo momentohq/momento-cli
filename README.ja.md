@@ -23,7 +23,7 @@ momento configure
 momento cache create example-cache
 
 # キャッシュからSet・Getでバリューを取得
-momento cache set key value --ttl 100 --cache example-cache
+momento cache set key value --ttl-seconds 100 --cache example-cache
 momento cache get key --cache example-cache
 
 ```
@@ -93,7 +93,7 @@ momento configure --profile new-profile
 ```
 #　デフォルトプロファイルが使用される
 momento cache create example-cache
-momento cache set key value --ttl 100 --cache example-cache
+momento cache set key value --ttl-seconds 100 --cache example-cache
 momento cache get key --cache example-cache
 
 ```
@@ -103,7 +103,7 @@ momento cache get key --cache example-cache
 ```
 # new-profileが使用される
 momento cache create example-cache --profile new-profile
-momento cache set key value --ttl 100 --cache example-cache --profile new-profile
+momento cache set key value --ttl-seconds 100 --cache example-cache --profile new-profile
 momento cache get key --cache example-cache --profile new-profile
 ```
 
