@@ -25,36 +25,36 @@ pub async fn run(
 
     match operation {
         momento_cli_opts::CacheCommand::Create {
-            cache_name_flag,
+            cache_name_option,
             cache_name,
-            cache_name_flag_for_backward_compatibility,
+            cache_name_option_for_backward_compatibility,
         } => {
             let cache_name = cache_name
-                .or(cache_name_flag)
-                .or(cache_name_flag_for_backward_compatibility)
+                .or(cache_name_option)
+                .or(cache_name_option_for_backward_compatibility)
                 .expect("The argument group guarantees 1 or the other");
             create_cache(client, cache_name.clone()).await?;
             debug!("created legacy cache {cache_name}")
         }
         momento_cli_opts::CacheCommand::SetDefault {
-            cache_name_flag,
+            cache_name_option,
             cache_name,
             ttl_seconds,
         } => {
             let cache_name = cache_name
-                .or(cache_name_flag)
+                .or(cache_name_option)
                 .expect("The argument group guarantees 1 or the other");
             set_default_cache(client, &args.profile, cache_name.clone(), ttl_seconds).await?;
             debug!("set default legacy cache {cache_name} with TTL {ttl_seconds}")
         }
         momento_cli_opts::CacheCommand::Delete {
             cache_name,
-            cache_name_flag,
-            cache_name_flag_for_backward_compatibility,
+            cache_name_option,
+            cache_name_option_for_backward_compatibility,
         } => {
             let cache_name = cache_name
-                .or(cache_name_flag)
-                .or(cache_name_flag_for_backward_compatibility)
+                .or(cache_name_option)
+                .or(cache_name_option_for_backward_compatibility)
                 .expect("The argument group guarantees 1 or the other");
             delete_cache(client, cache_name.clone()).await?;
             debug!("deleted legacy cache {}", cache_name)
@@ -62,34 +62,34 @@ pub async fn run(
         momento_cli_opts::CacheCommand::List {} => list_caches(client).await?,
         momento_cli_opts::CacheCommand::Flush {
             cache_name,
-            cache_name_flag,
+            cache_name_option,
         } => {
             let cache_name = cache_name
-                .or(cache_name_flag)
+                .or(cache_name_option)
                 .expect("The argument group guarantees 1 or the other");
             flush_cache(client, cache_name).await?
         }
         momento_cli_opts::CacheCommand::Set {
             cache_name,
-            cache_name_flag_for_backward_compatibility,
+            cache_name_option_for_backward_compatibility,
             key,
-            key_flag,
+            key_option,
             value,
-            value_flag,
+            value_option,
             ttl_seconds,
         } => {
             let cache_name = determine_cache_name(
                 &args.profile,
                 "--cache",
                 cache_name,
-                cache_name_flag_for_backward_compatibility,
+                cache_name_option_for_backward_compatibility,
             )
             .await?;
             let key = key
-                .or(key_flag)
+                .or(key_option)
                 .expect("The argument group guarantees 1 or the other");
             let value = value
-                .or(value_flag)
+                .or(value_option)
                 .expect("The argument group guarantees 1 or the other");
             set(
                 client,
@@ -102,37 +102,37 @@ pub async fn run(
         }
         momento_cli_opts::CacheCommand::Get {
             cache_name,
-            cache_name_flag_for_backward_compatibility,
+            cache_name_option_for_backward_compatibility,
             key,
-            key_flag,
+            key_option,
         } => {
             let cache_name = determine_cache_name(
                 &args.profile,
                 "--cache",
                 cache_name,
-                cache_name_flag_for_backward_compatibility,
+                cache_name_option_for_backward_compatibility,
             )
             .await?;
             let key = key
-                .or(key_flag)
+                .or(key_option)
                 .expect("The argument group guarantees 1 or the other");
             get(client, cache_name, key).await?;
         }
         momento_cli_opts::CacheCommand::DeleteItem {
             cache_name,
-            cache_name_flag_for_backward_compatibility,
+            cache_name_option_for_backward_compatibility,
             key,
-            key_flag,
+            key_option,
         } => {
             let cache_name = determine_cache_name(
                 &args.profile,
                 "--cache",
                 cache_name,
-                cache_name_flag_for_backward_compatibility,
+                cache_name_option_for_backward_compatibility,
             )
             .await?;
             let key = key
-                .or(key_flag)
+                .or(key_option)
                 .expect("The argument group guarantees 1 or the other");
             delete_key(client, cache_name, key).await?;
         }

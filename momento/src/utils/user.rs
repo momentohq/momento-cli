@@ -104,9 +104,9 @@ pub async fn determine_cache_name(
     profile_name: &str,
     arg_name: &str,
     cache_name: Option<String>,
-    cache_name_flag_for_backward_compatibility: Option<String>,
+    cache_name_option_for_backward_compatibility: Option<String>,
 ) -> Result<String, CliError> {
-    let cache_name = match cache_name.or(cache_name_flag_for_backward_compatibility) {
+    let cache_name = match cache_name.or(cache_name_option_for_backward_compatibility) {
         Some(name) => name,
         None => {
             get_config_for_profile(profile_name)
