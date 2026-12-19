@@ -53,7 +53,7 @@ pub enum FunctionCommand {
             short = 'E',
             value_parser = parse_key_value::<String, String>,
             help = "Environment variables to provide to your function. Example: -E KEY1=value_1 -E KEY2=value_2",
-            value_name = "WASM"
+            value_name = "KEY=VALUE"
         )]
         environment_variables: Vec<(String, String)>,
         #[arg(

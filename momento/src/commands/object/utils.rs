@@ -44,8 +44,17 @@ pub fn put_headers(
     metadata: Vec<(String, String)>,
     tags: Vec<(String, String)>,
 ) -> Result<HeaderMap, CliError> {
+    if content_type.is_some()
+        && metadata
+            .iter()
+            .any(|(key, _)| key.eq_ignore_ascii_case(CONTENT_TYPE.as_str()))
+    {
+        return Err(CliError::new(
+            "Content type was given both as --content-type \
+             and as 'mo-meta-content-type'; use only one",
+        ));
+    }
     let mut headers = HeaderMap::new();
-    // Without the header, the server stores the object durably.
     if ephemeral {
         headers.insert("mo-persistence", HeaderValue::from_static("ephemeral"));
     }
@@ -130,6 +139,21 @@ mod tests {
             vec![]
         )
         .is_err());
+    }
+
+    #[test]
+    fn test_put_headers_rejects_content_type_conflict() {
+        let metadata = vec![("Content-Type".to_string(), "text/plain".to_string())];
+        assert!(put_headers(
+            Some("application/json".to_string()),
+            false,
+            metadata.clone(),
+            vec![]
+        )
+        .is_err());
+
+        let headers = put_headers(None, false, metadata, vec![]).expect("headers to be valid");
+        assert_eq!(headers["mo-meta-content-type"], "text/plain");
     }
 
     // Building URL //

@@ -132,7 +132,7 @@ pub async fn determine_ttl(profile_name: &str, ttl_seconds: Option<u64>) -> Resu
                 .await
                 .map_err(|error| {
                     CliError::new(format!(
-                        "{}. Run `momento cache set-default` first or specify `--ttl`",
+                        "{}. Run `momento cache set-default` first or specify `--ttl-seconds`",
                         error.msg
                     ))
                     .with_optional_details(error.details())
