@@ -1,4 +1,5 @@
 use crate::error::CliError;
+use crate::utils::http::encode_path_segment;
 
 use reqwest::header::{HeaderMap, HeaderName, HeaderValue, CONTENT_TYPE};
 use std::io::Read;
@@ -76,12 +77,16 @@ pub fn build_request_url(
     store_name: &str,
     key: &str,
     ttl_seconds: Option<u64>,
-) -> String {
-    let url = format!("{endpoint}/v2/objectstore/{store_name}/{key}");
-    match ttl_seconds {
+) -> Result<String, CliError> {
+    let url = format!(
+        "{endpoint}/v2/objectstore/{}/{}",
+        encode_path_segment(store_name)?,
+        encode_path_segment(key)?,
+    );
+    Ok(match ttl_seconds {
         None => url,
         Some(ttl_seconds) => format!("{url}?ttl_seconds={ttl_seconds}"),
-    }
+    })
 }
 
 #[cfg(test)]
@@ -143,7 +148,8 @@ mod tests {
     #[test]
     fn test_build_request_url() {
         assert_eq!(
-            build_request_url("https://api.example.com", "my-store", "my-key", None),
+            build_request_url("https://api.example.com", "my-store", "my-key", None)
+                .expect("should be valid URL"),
             "https://api.example.com/v2/objectstore/my-store/my-key"
         );
     }
@@ -151,24 +157,18 @@ mod tests {
     #[test]
     fn test_build_request_url_with_ttl() {
         assert_eq!(
-            build_request_url("https://api.example.com", "my-store", "my-key", Some(60)),
+            build_request_url("https://api.example.com", "my-store", "my-key", Some(60))
+                .expect("should be valid URL"),
             "https://api.example.com/v2/objectstore/my-store/my-key?ttl_seconds=60"
         );
     }
 
     #[test]
-    fn test_build_request_url_encodes_key() {
+    fn test_build_request_url_encodes_store_name_and_key() {
         assert_eq!(
-            build_request_url("https://api.example.com", "my-store", "a/../b c?d#e%", None),
-            "https://api.example.com/v2/objectstore/my-store/a%2F..%2Fb%20c%3Fd%23e%25"
-        );
-    }
-
-    #[test]
-    fn test_build_request_url_encodes_non_ascii_key() {
-        assert_eq!(
-            build_request_url("https://api.example.com", "my-store", "café", None),
-            "https://api.example.com/v2/objectstore/my-store/caf%C3%A9"
+            build_request_url("https://api.example.com", "my/store", "my/key", None)
+                .expect("should be valid URL"),
+            "https://api.example.com/v2/objectstore/my%2Fstore/my%2Fkey"
         );
     }
 }

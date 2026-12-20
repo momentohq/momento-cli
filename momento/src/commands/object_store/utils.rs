@@ -1,6 +1,7 @@
 use crate::error::CliError;
 use crate::utils::http::{
-    call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
+    call_momento_http_api, call_momento_http_api_raw, encode_path_segment, MomentoHttpData,
+    MomentoHttpResponse,
 };
 use momento_cli_opts::object_store::{
     S3_PERSISTENCE_CREATE_ARGS_TEXT, S3_PERSISTENCE_UPDATE_ARGS_TEXT,
@@ -155,11 +156,11 @@ pub fn determine_persistence_update(
     }
 }
 
-fn build_request_url(endpoint: String, store_name: Option<String>) -> String {
-    match store_name {
+fn build_request_url(endpoint: String, store_name: Option<String>) -> Result<String, CliError> {
+    Ok(match store_name {
         None => format!("{endpoint}/v2/objectstore"),
-        Some(name) => format!("{endpoint}/v2/objectstore/{name}"),
-    }
+        Some(name) => format!("{endpoint}/v2/objectstore/{}", encode_path_segment(&name)?),
+    })
 }
 
 pub async fn call_store_api(
@@ -171,7 +172,7 @@ pub async fn call_store_api(
 ) -> Result<MomentoHttpResponse<ObjectStoreResponse>, CliError> {
     call_momento_http_api(
         method,
-        build_request_url(endpoint, Some(store_name)),
+        build_request_url(endpoint, Some(store_name))?,
         auth_token,
         None,
         data.map(MomentoHttpData::Json),
@@ -186,7 +187,7 @@ pub async fn call_store_delete_api(
 ) -> Result<String, CliError> {
     call_momento_http_api_raw(
         Method::DELETE,
-        build_request_url(endpoint, Some(store_name)),
+        build_request_url(endpoint, Some(store_name))?,
         auth_token,
         None,
         None,
@@ -200,7 +201,7 @@ pub async fn call_store_list_api(
 ) -> Result<MomentoHttpResponse<ListObjectStoresResponse>, CliError> {
     call_momento_http_api(
         Method::GET,
-        build_request_url(endpoint, None),
+        build_request_url(endpoint, None)?,
         auth_token,
         None,
         None,
@@ -215,6 +216,20 @@ mod tests {
     use serde_json::json;
 
     const ARN: &str = "arn:aws:iam::123456789012:role/my_object_store_persistence";
+
+    // Building URL //
+
+    #[test]
+    fn test_build_request_url_encodes_store_name() {
+        assert_eq!(
+            build_request_url(
+                "https://api.example.com".to_string(),
+                Some("a/b?c#d".to_string())
+            )
+            .expect("should be valid URL"),
+            "https://api.example.com/v2/objectstore/a%2Fb%3Fc%23d"
+        );
+    }
 
     // Serialization //
 

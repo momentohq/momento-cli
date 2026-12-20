@@ -23,6 +23,28 @@ pub enum MomentoHttpResponse<T> {
     Unparseable(String),
 }
 
+/// Percent-encodes everything but RFC 3986 unreserved characters, slashes included,
+/// so a name or key arrives as one path segment, exactly as given.
+///
+/// Rejects `.` and `..`: reqwest resolves them even when encoded,
+/// which would send the request to a different resource.
+pub fn encode_path_segment(segment: &str) -> Result<String, CliError> {
+    if matches!(segment, "." | "..") {
+        return Err(CliError::new(format!(
+            "'{segment}' can't be used as a name or key via the Momento CLI"
+        )));
+    }
+    Ok(segment
+        .bytes()
+        .map(|byte| match byte {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'.' | b'_' | b'~' => {
+                (byte as char).to_string()
+            }
+            _ => format!("%{byte:02X}"),
+        })
+        .collect())
+}
+
 /// Sends the request, turning a non-success status into a `CliError`.
 async fn send_request(
     method: Method,
@@ -180,4 +202,48 @@ pub fn unexpectedly_empty_success_from_api() -> CliError {
         "Something went wrong! The API claims to have succeeded but gave an empty response. \
          Try using `--verbose` or contacting support@momentohq.com.",
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_encode_path_segment_encodes_reserved_characters() {
+        assert_eq!(
+            encode_path_segment("a/../b c?d#e%").expect("should encode"),
+            "a%2F..%2Fb%20c%3Fd%23e%25"
+        );
+    }
+
+    #[test]
+    fn test_encode_path_segment_encodes_non_ascii() {
+        assert_eq!(
+            encode_path_segment("café").expect("should encode"),
+            "caf%C3%A9"
+        );
+    }
+
+    #[test]
+    fn test_encode_path_segment_rejects_dot_segments() {
+        for segment in [".", ".."] {
+            let err = encode_path_segment(segment).expect_err("should reject dot segment");
+            assert_eq!(
+                err.msg,
+                format!("'{segment}' can't be used as a name or key via the Momento CLI")
+            );
+        }
+    }
+
+    #[test]
+    fn test_encode_path_segment_allows_other_dots() {
+        for (segment, want) in [
+            (".env", ".env"),
+            ("v1..2", "v1..2"),
+            ("...", "..."),
+            ("a/../b", "a%2F..%2Fb"),
+        ] {
+            assert_eq!(encode_path_segment(segment).expect("should encode"), want);
+        }
+    }
 }

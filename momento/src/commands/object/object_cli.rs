@@ -28,7 +28,7 @@ pub async fn put_object(
     let size = contents.len();
     call_momento_http_api_bytes(
         Method::PUT,
-        build_request_url(&api_endpoint, &store_name, &key, ttl_seconds),
+        build_request_url(&api_endpoint, &store_name, &key, ttl_seconds)?,
         auth_token,
         Some(headers),
         Some(MomentoHttpData::Bytes(contents)),
@@ -52,7 +52,7 @@ pub async fn get_object(
     }
     let contents = call_momento_http_api_bytes(
         Method::GET,
-        build_request_url(&api_endpoint, &store_name, &key, None),
+        build_request_url(&api_endpoint, &store_name, &key, None)?,
         auth_token,
         Some(headers),
         None,
@@ -85,7 +85,7 @@ pub async fn delete_object(
 ) -> Result<(), CliError> {
     call_momento_http_api_bytes(
         Method::DELETE,
-        build_request_url(&api_endpoint, &store_name, &key, None),
+        build_request_url(&api_endpoint, &store_name, &key, None)?,
         auth_token,
         None,
         None,
