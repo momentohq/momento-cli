@@ -94,22 +94,6 @@ pub fn parse_date(s: &str) -> Result<NaiveDate, String> {
         .map_err(|_| "Date must be in YYYY-MM-DD format".to_string())
 }
 
-pub fn validate_capacity_pool_name(s: &str) -> Result<String, String> {
-    if s.is_empty() {
-        return Err("pool name cannot be empty".to_string());
-    }
-    let api_paths = ["families", "instance_types", "metrics"];
-    if api_paths.contains(&s) {
-        // Gives a nicer error for e.g.:
-        // `pool describe -n families` (GET /capacity_pool/families lists the available flex-mode families)
-        // `pool create -n families` (405 Method Not Allowed)
-        return Err(format!(
-            "\"{s}\" is a reserved keyword and cannot be used as a capacity pool name"
-        ));
-    }
-    Ok(s.to_string())
-}
-
 /// Accepts and ignores any arguments, so that a moved command parses successfully
 /// and can tell the user where it went instead of failing with a parse error.
 #[derive(Debug, clap::Args)]
