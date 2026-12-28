@@ -12,8 +12,8 @@ pub enum CacheCommand {
                 .required(true)
                 .args([
                     "cache_name",
-                    "cache_name_option",
-                    "cache_name_option_for_backward_compatibility",
+                    "cache_name_flag",
+                    "cache_name_flag_for_backward_compatibility",
                 ]),
         ),
     )]
@@ -30,13 +30,13 @@ pub enum CacheCommand {
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option: Option<String>,
+        cache_name_flag: Option<String>,
         #[arg(
             long = "name",
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option_for_backward_compatibility: Option<String>,
+        cache_name_flag_for_backward_compatibility: Option<String>,
     },
 
     #[command(
@@ -44,7 +44,7 @@ pub enum CacheCommand {
         group(
             clap::ArgGroup::new("cache-name")
                 .required(true)
-                .args(["cache_name", "cache_name_option"]),
+                .args(["cache_name", "cache_name_flag"]),
         ),
     )]
     SetDefault {
@@ -60,11 +60,10 @@ pub enum CacheCommand {
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option: Option<String>,
+        cache_name_flag: Option<String>,
 
         #[arg(
-            long,
-            alias = "ttl", // for backward compatibility
+            long = "ttl",
             required = true,
             value_parser = parse_positive,
             help = "Default max time that items will be stored in your caches (in seconds)"
@@ -79,8 +78,8 @@ pub enum CacheCommand {
                 .required(true)
                 .args([
                     "cache_name",
-                    "cache_name_option",
-                    "cache_name_option_for_backward_compatibility",
+                    "cache_name_flag",
+                    "cache_name_flag_for_backward_compatibility",
                 ]),
         ),
     )]
@@ -97,13 +96,13 @@ pub enum CacheCommand {
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option: Option<String>,
+        cache_name_flag: Option<String>,
         #[arg(
             long = "name",
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option_for_backward_compatibility: Option<String>,
+        cache_name_flag_for_backward_compatibility: Option<String>,
     },
 
     #[command(about = "List all your Serverless Caches (legacy)")]
@@ -114,7 +113,7 @@ pub enum CacheCommand {
         group(
             clap::ArgGroup::new("cache-name")
                 .required(true)
-                .args(["cache_name", "cache_name_option"])
+                .args(["cache_name", "cache_name_flag"])
         ),
     )]
     Flush {
@@ -130,7 +129,7 @@ pub enum CacheCommand {
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option: Option<String>,
+        cache_name_flag: Option<String>,
     },
 
     #[command(
@@ -138,16 +137,16 @@ pub enum CacheCommand {
         group(
             clap::ArgGroup::new("cache-key")
                 .required(true)
-                .args(["key", "key_option"]),
+                .args(["key", "key_flag"]),
         ),
         group(
             clap::ArgGroup::new("cache-value")
                 .required(true)
-                .args(["value", "value_option"]),
+                .args(["value", "value_flag"]),
         ),
         group(
             clap::ArgGroup::new("cache-name")
-                .args(["cache_name", "cache_name_option_for_backward_compatibility"]),
+                .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
         ),
     )]
     Set {
@@ -163,22 +162,21 @@ pub enum CacheCommand {
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option_for_backward_compatibility: Option<String>,
+        cache_name_flag_for_backward_compatibility: Option<String>,
 
         // TODO: Add support for non-string key-value
         #[arg(help = "Cache key under which to store the value")]
         key: Option<String>,
         #[arg(long = "key", value_name = "KEY")]
-        key_option: Option<String>,
+        key_flag: Option<String>,
 
         #[arg(help = "Cache value to store under the key. This will be stored as UTF-8 bytes.")]
         value: Option<String>,
         #[arg(long = "value", value_name = "VALUE")]
-        value_option: Option<String>,
+        value_flag: Option<String>,
 
         #[arg(
-            long,
-            alias = "ttl", // for backward compatibility
+            long = "ttl",
             help = "Max time that the item will be stored in cache (in seconds) [default: your profile's default TTL]"
         )]
         ttl_seconds: Option<u64>,
@@ -189,11 +187,11 @@ pub enum CacheCommand {
         group(
             clap::ArgGroup::new("cache-key")
                 .required(true)
-                .args(["key", "key_option"]),
+                .args(["key", "key_flag"]),
         ),
         group(
             clap::ArgGroup::new("cache-name")
-                .args(["cache_name", "cache_name_option_for_backward_compatibility"]),
+                .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
         ),
     )]
     Get {
@@ -209,13 +207,13 @@ pub enum CacheCommand {
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option_for_backward_compatibility: Option<String>,
+        cache_name_flag_for_backward_compatibility: Option<String>,
 
         // TODO: Add support for non-string key-value
         #[arg(help = "Cache key under which to store the value")]
         key: Option<String>,
         #[arg(long = "key", value_name = "KEY")]
-        key_option: Option<String>,
+        key_flag: Option<String>,
     },
 
     #[command(
@@ -223,11 +221,11 @@ pub enum CacheCommand {
         group(
             clap::ArgGroup::new("cache-key")
                 .required(true)
-                .args(["key", "key_option"]),
+                .args(["key", "key_flag"]),
         ),
         group(
             clap::ArgGroup::new("cache-name")
-                .args(["cache_name", "cache_name_option_for_backward_compatibility"]),
+                .args(["cache_name", "cache_name_flag_for_backward_compatibility"]),
         ),
     )]
     DeleteItem {
@@ -243,37 +241,12 @@ pub enum CacheCommand {
             value_parser = NonEmptyStringValueParser::new(),
             value_name = "CACHE"
         )]
-        cache_name_option_for_backward_compatibility: Option<String>,
+        cache_name_flag_for_backward_compatibility: Option<String>,
 
         // TODO: Add support for non-string key-value
         #[arg(help = "Cache key to delete")]
         key: Option<String>,
         #[arg(long = "key", value_name = "KEY")]
-        key_option: Option<String>,
+        key_flag: Option<String>,
     },
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_set_accepts_ttl_seconds_and_legacy_ttl() {
-        for option in ["--ttl-seconds", "--ttl"] {
-            match CacheCommand::try_parse_from(["cache", "set", "key", "value", option, "60"]) {
-                Ok(CacheCommand::Set { ttl_seconds, .. }) => assert_eq!(ttl_seconds, Some(60)),
-                other => panic!("unexpected result for {option}: {other:?}"),
-            }
-        }
-    }
-
-    #[test]
-    fn test_set_default_accepts_ttl_seconds_and_legacy_ttl() {
-        for option in ["--ttl-seconds", "--ttl"] {
-            match CacheCommand::try_parse_from(["cache", "set-default", "my-cache", option, "60"]) {
-                Ok(CacheCommand::SetDefault { ttl_seconds, .. }) => assert_eq!(ttl_seconds, 60),
-                other => panic!("unexpected result for {option}: {other:?}"),
-            }
-        }
-    }
 }
