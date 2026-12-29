@@ -91,7 +91,7 @@ pub async fn update_store(
     let data = serde_json::json!(ObjectStoreUpdate {
         cache_ttl_millis,
         persistence
-    }); // TODO
+    });
     match call_store_api(
         Method::PATCH,
         api_endpoint,
