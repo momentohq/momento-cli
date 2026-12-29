@@ -24,6 +24,17 @@ pub async fn configure_momento(
     let credentials =
         prompt_user_for_creds(profile_name, api_key_and_endpoint, disposable_token).await?;
 
+    save_credentials_profile(profile_name, credentials).await
+}
+
+async fn save_credentials_profile(
+    profile_name: &str,
+    credentials: Credentials,
+) -> Result<(), CliError> {
+    // Validate the credentials before touching the filesystem, so an invalid
+    // token does not create or overwrite the credentials file (#284).
+    credentials.override_and_authenticate(None, None)?;
+
     let momento_dir = get_momento_config_dir()?;
     let credentials_file_path = get_credentials_file_path()?;
 
@@ -37,9 +48,6 @@ pub async fn configure_momento(
     write_to_file(&credentials_file_path, new_creds_file_contents).await?;
 
     console_info!("");
-
-    // Confirm API key is parseable:
-    credentials.override_and_authenticate(None, None)?;
     console_info!("{profile_name} successfully created or updated");
 
     Ok(())
@@ -305,5 +313,79 @@ token=awesome-token
         ",
         );
         assert_eq!(expected.trim_end(), updated.join("\n"));
+    }
+}
+
+#[cfg(test)]
+mod save_credentials_tests {
+    use super::save_credentials_profile;
+    use crate::config::{Credentials, ENV_VAR_NAME_MOMENTO_CONFIG_DIR};
+    use std::path::PathBuf;
+    use std::sync::Mutex;
+
+    // MOMENTO_CONFIG_DIR is process-wide, so these tests must not overlap.
+    static ENV_LOCK: Mutex<()> = Mutex::new(());
+
+    struct ConfigDir {
+        _guard: std::sync::MutexGuard<'static, ()>,
+        _dir: tempdir::TempDir,
+        path: PathBuf,
+    }
+
+    impl ConfigDir {
+        fn new() -> Self {
+            let guard = ENV_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+            let dir = tempdir::TempDir::new("momento-configure-test").expect("temp dir");
+            let path = dir.path().join("momento");
+            // SAFETY: guarded by ENV_LOCK so no other test reads or writes the variable concurrently.
+            unsafe { std::env::set_var(ENV_VAR_NAME_MOMENTO_CONFIG_DIR, &path) };
+            Self {
+                _guard: guard,
+                _dir: dir,
+                path,
+            }
+        }
+    }
+
+    impl Drop for ConfigDir {
+        fn drop(&mut self) {
+            unsafe { std::env::remove_var(ENV_VAR_NAME_MOMENTO_CONFIG_DIR) };
+        }
+    }
+
+    #[tokio::test]
+    async fn invalid_token_does_not_create_credentials_file() {
+        let config_dir = ConfigDir::new();
+        let result = save_credentials_profile(
+            "default",
+            Credentials::DisposableToken("not-a-valid-token".to_string()),
+        )
+        .await;
+        assert!(result.is_err(), "invalid token should fail validation");
+        assert!(
+            !config_dir.path.exists(),
+            "config directory should not be created for an invalid token"
+        );
+    }
+
+    #[tokio::test]
+    async fn invalid_token_does_not_overwrite_existing_credentials() {
+        let config_dir = ConfigDir::new();
+        std::fs::create_dir_all(&config_dir.path).expect("create config dir");
+        let creds = config_dir.path.join("credentials");
+        let original = "[default]\ntoken=existing-token\n";
+        std::fs::write(&creds, original).expect("write credentials");
+
+        let result = save_credentials_profile(
+            "default",
+            Credentials::DisposableToken("not-a-valid-token".to_string()),
+        )
+        .await;
+        assert!(result.is_err(), "invalid token should fail validation");
+        assert_eq!(
+            std::fs::read_to_string(&creds).expect("read credentials"),
+            original,
+            "existing credentials should be left unchanged"
+        );
     }
 }
