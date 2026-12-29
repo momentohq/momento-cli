@@ -1,5 +1,7 @@
 use crate::error::CliError;
-use crate::utils::http::{call_momento_http_api, MomentoHttpData, MomentoHttpResponse};
+use crate::utils::http::{
+    call_momento_http_api, encode_path_segment, MomentoHttpData, MomentoHttpResponse,
+};
 
 use http::Method;
 use log::warn;
@@ -326,8 +328,11 @@ pub fn determine_role_update(
 }
 
 /// API calls
-fn build_request_url(endpoint: String) -> String {
-    format!("{endpoint}/roles")
+fn build_request_url(endpoint: String, role_id: Option<String>) -> Result<String, CliError> {
+    Ok(match role_id {
+        None => format!("{endpoint}/roles"),
+        Some(id) => format!("{endpoint}/roles/{}", encode_path_segment(&id)?),
+    })
 }
 
 pub async fn call_role_create_api(
@@ -335,7 +340,7 @@ pub async fn call_role_create_api(
     auth_token: String,
     data: CustomRole,
 ) -> Result<MomentoHttpResponse<RoleResponse>, CliError> {
-    let url = build_request_url(endpoint);
+    let url = build_request_url(endpoint, None)?;
     call_momento_http_api(
         Method::POST,
         url,
@@ -351,10 +356,9 @@ pub async fn call_role_describe_api(
     auth_token: String,
     role_id: String,
 ) -> Result<MomentoHttpResponse<RoleResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::GET,
-        format!("{url}/{role_id}"),
+        build_request_url(endpoint, Some(role_id))?,
         auth_token,
         None,
         None,
@@ -368,10 +372,9 @@ pub async fn call_role_update_api(
     role_id: String,
     data: CustomRole,
 ) -> Result<MomentoHttpResponse<RoleResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::PUT,
-        format!("{url}/{role_id}"),
+        build_request_url(endpoint, Some(role_id))?,
         auth_token,
         None,
         Some(MomentoHttpData::Json(serde_json::to_value(data)?)),
@@ -384,10 +387,9 @@ pub async fn call_role_delete_api(
     auth_token: String,
     role_id: String,
 ) -> Result<MomentoHttpResponse<DeleteCustomRoleResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::DELETE,
-        format!("{url}/{role_id}"),
+        build_request_url(endpoint, Some(role_id))?,
         auth_token,
         None,
         None,
@@ -402,7 +404,7 @@ pub async fn call_role_list_api(
     all: bool,
     next_token: Option<String>,
 ) -> Result<MomentoHttpResponse<ListCustomRolesResponse>, CliError> {
-    let url = build_request_url(endpoint);
+    let url = build_request_url(endpoint, None)?;
     let query_string = [
         (if all { "" } else { "type=custom" }).to_string(),
         limit_per_page.map_or("".to_string(), |limit| format!("&limit={limit}")),
@@ -438,6 +440,18 @@ mod tests {
 
     fn parse_permission_rule(json: &str) -> Rule {
         serde_json::from_str(json).expect("should parse permission rule")
+    }
+
+    #[test]
+    fn test_build_request_url_encodes_role_id() {
+        assert_eq!(
+            build_request_url(
+                "https://api.example.com".to_string(),
+                Some("a/b?c#d".to_string())
+            )
+            .expect("should be valid URL"),
+            "https://api.example.com/roles/a%2Fb%3Fc%23d"
+        );
     }
 
     // determine_role_permissions

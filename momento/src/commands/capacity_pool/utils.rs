@@ -1,7 +1,8 @@
 use crate::error::CliError;
 use crate::utils::{
     http::{
-        call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
+        call_momento_http_api, call_momento_http_api_raw, encode_path_segment, MomentoHttpData,
+        MomentoHttpResponse,
     },
     metrics::CustomerMetricsConfig,
     pool::{
@@ -281,8 +282,15 @@ pub fn determine_provisioning_update(
     Ok(Some(update))
 }
 
-fn build_request_url(endpoint: String) -> String {
-    format!("{endpoint}/capacity_pool")
+fn build_request_url(endpoint: String, pool_name: Option<String>) -> Result<String, CliError> {
+    Ok(match pool_name {
+        None => format!("{endpoint}/capacity_pool"),
+        Some(name) => format!("{endpoint}/capacity_pool/{}", encode_path_segment(&name)?),
+    })
+}
+
+fn build_discover_request_url(endpoint: String, what: &str) -> String {
+    format!("{endpoint}/capacity_pool/{what}")
 }
 
 pub fn build_pool_update_body(
@@ -336,10 +344,9 @@ pub async fn call_pool_api(
     pool_name: String,
     data: Option<serde_json::Value>,
 ) -> Result<MomentoHttpResponse<CapacityPoolResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         method,
-        format!("{url}/{pool_name}"),
+        build_request_url(endpoint, Some(pool_name))?,
         auth_token,
         None,
         data.map(MomentoHttpData::Json),
@@ -364,10 +371,9 @@ pub async fn call_pool_delete_api(
     auth_token: String,
     pool_name: String,
 ) -> Result<String, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api_raw(
         Method::DELETE,
-        format!("{url}/{pool_name}"),
+        build_request_url(endpoint, Some(pool_name))?,
         auth_token,
         None,
         None,
@@ -379,18 +385,23 @@ pub async fn call_pool_list_api(
     endpoint: String,
     auth_token: String,
 ) -> Result<MomentoHttpResponse<ListCapacityPoolsResponse>, CliError> {
-    let url = build_request_url(endpoint);
-    call_momento_http_api(Method::GET, url, auth_token, None, None).await
+    call_momento_http_api(
+        Method::GET,
+        build_request_url(endpoint, None)?,
+        auth_token,
+        None,
+        None,
+    )
+    .await
 }
 
 pub async fn call_pool_families_api(
     endpoint: String,
     auth_token: String,
 ) -> Result<MomentoHttpResponse<DiscoverFamiliesResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::GET,
-        format!("{url}/families"),
+        build_discover_request_url(endpoint, "families"),
         auth_token,
         None,
         None,
@@ -402,10 +413,9 @@ pub async fn call_pool_instance_types_api(
     endpoint: String,
     auth_token: String,
 ) -> Result<MomentoHttpResponse<DiscoverInstanceTypesResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::GET,
-        format!("{url}/instance_types"),
+        build_discover_request_url(endpoint, "instance_types"),
         auth_token,
         None,
         None,
@@ -419,6 +429,18 @@ mod tests {
     use crate::utils::{pool::PoolDiagnosticEntry, test::field_map};
 
     use serde_json::json;
+
+    #[test]
+    fn test_build_request_url_encodes_pool_name() {
+        assert_eq!(
+            build_request_url(
+                "https://api.example.com".to_string(),
+                Some("a/b?c#d".to_string())
+            )
+            .expect("should be valid URL"),
+            "https://api.example.com/capacity_pool/a%2Fb%3Fc%23d"
+        );
+    }
 
     fn parse_pool(json: &str) -> CapacityPoolResponse {
         serde_json::from_str(json).expect("should parse a capacity pool")

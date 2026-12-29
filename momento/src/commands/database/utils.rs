@@ -2,7 +2,8 @@ use crate::error::CliError;
 use crate::utils::{
     console::console_data,
     http::{
-        call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
+        call_momento_http_api, call_momento_http_api_raw, encode_path_segment, MomentoHttpData,
+        MomentoHttpResponse,
     },
     metrics::CustomerMetricsConfig,
 };
@@ -33,11 +34,11 @@ pub struct ListDatabasesResponse {
     pub databases: Vec<DatabaseResponse>,
 }
 
-fn build_request_url(endpoint: String, database_name: Option<String>) -> String {
-    match database_name {
+fn build_request_url(endpoint: String, database_name: Option<String>) -> Result<String, CliError> {
+    Ok(match database_name {
         None => format!("{endpoint}/database"),
-        Some(name) => format!("{endpoint}/database/{name}"),
-    }
+        Some(name) => format!("{endpoint}/database/{}", encode_path_segment(&name)?),
+    })
 }
 
 pub async fn call_database_api(
@@ -49,7 +50,7 @@ pub async fn call_database_api(
 ) -> Result<MomentoHttpResponse<DatabaseResponse>, CliError> {
     call_momento_http_api(
         method,
-        build_request_url(endpoint, Some(database_name)),
+        build_request_url(endpoint, Some(database_name))?,
         auth_token,
         None,
         data.map(MomentoHttpData::Json),
@@ -64,7 +65,7 @@ pub async fn call_database_delete_api(
 ) -> Result<String, CliError> {
     call_momento_http_api_raw(
         Method::DELETE,
-        build_request_url(endpoint, Some(database_name)),
+        build_request_url(endpoint, Some(database_name))?,
         auth_token,
         None,
         None,
@@ -78,7 +79,7 @@ pub async fn call_database_list_api(
 ) -> Result<MomentoHttpResponse<ListDatabasesResponse>, CliError> {
     call_momento_http_api(
         Method::GET,
-        build_request_url(endpoint, None),
+        build_request_url(endpoint, None)?,
         auth_token,
         None,
         None,
@@ -100,6 +101,18 @@ pub fn print_valkey_cli_sample(valkey_hostname: String, database_name: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn test_build_request_url_encodes_database_name() {
+        assert_eq!(
+            build_request_url(
+                "https://api.example.com".to_string(),
+                Some("a/b?c#d".to_string())
+            )
+            .expect("should be valid URL"),
+            "https://api.example.com/database/a%2Fb%3Fc%23d"
+        );
+    }
 
     #[test]
     fn test_deserialize_database_with_ids() {

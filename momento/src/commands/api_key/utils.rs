@@ -1,5 +1,7 @@
 use crate::error::CliError;
-use crate::utils::http::{call_momento_http_api, MomentoHttpData, MomentoHttpResponse};
+use crate::utils::http::{
+    call_momento_http_api, encode_path_segment, MomentoHttpData, MomentoHttpResponse,
+};
 
 use chrono::{prelude::DateTime, NaiveDate};
 use http::Method;
@@ -108,8 +110,11 @@ pub struct RevokeApiKeyResponse {
 }
 
 /// API calls
-fn build_request_url(endpoint: String) -> String {
-    format!("{endpoint}/api-keys")
+fn build_request_url(endpoint: String, key_id: Option<String>) -> Result<String, CliError> {
+    Ok(match key_id {
+        None => format!("{endpoint}/api-keys"),
+        Some(id) => format!("{endpoint}/api-keys/{}", encode_path_segment(&id)?),
+    })
 }
 
 pub async fn call_key_create_api(
@@ -117,7 +122,7 @@ pub async fn call_key_create_api(
     auth_token: String,
     data: ApiKey,
 ) -> Result<MomentoHttpResponse<ApiKeyResponse>, CliError> {
-    let url = build_request_url(endpoint);
+    let url = build_request_url(endpoint, None)?;
     call_momento_http_api(
         Method::POST,
         url,
@@ -133,10 +138,9 @@ pub async fn call_key_describe_api(
     auth_token: String,
     key_id: String,
 ) -> Result<MomentoHttpResponse<ApiKeyInfo>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::GET,
-        format!("{url}/{key_id}"),
+        build_request_url(endpoint, Some(key_id))?,
         auth_token,
         None,
         None,
@@ -149,7 +153,7 @@ pub async fn call_key_refresh_api(
     refresh_token: String,
     data: RefreshApiKeyRequest,
 ) -> Result<MomentoHttpResponse<ApiKeyResponse>, CliError> {
-    let url = build_request_url(endpoint);
+    let url = build_request_url(endpoint, None)?;
     call_momento_http_api(
         Method::POST,
         format!("{url}/refresh"),
@@ -165,10 +169,9 @@ pub async fn call_key_revoke_api(
     auth_token: String,
     key_id: String,
 ) -> Result<MomentoHttpResponse<RevokeApiKeyResponse>, CliError> {
-    let url = build_request_url(endpoint);
     call_momento_http_api(
         Method::DELETE,
-        format!("{url}/{key_id}"),
+        build_request_url(endpoint, Some(key_id))?,
         auth_token,
         None,
         None,
@@ -182,7 +185,7 @@ pub async fn call_key_list_api(
     limit_per_page: Option<u32>,
     next_token: Option<String>,
 ) -> Result<MomentoHttpResponse<ListApiKeysResponse>, CliError> {
-    let url = build_request_url(endpoint);
+    let url = build_request_url(endpoint, None)?;
     let query_string = [
         limit_per_page.map_or("".to_string(), |limit| format!("&limit={limit}")),
         next_token.map_or("".to_string(), |token| format!("&next_token={token}")),
@@ -196,4 +199,21 @@ pub async fn call_key_list_api(
         None,
     )
     .await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_build_request_url_encodes_key_id() {
+        assert_eq!(
+            build_request_url(
+                "https://api.example.com".to_string(),
+                Some("a/b?c#d".to_string())
+            )
+            .expect("should be valid URL"),
+            "https://api.example.com/api-keys/a%2Fb%3Fc%23d"
+        );
+    }
 }

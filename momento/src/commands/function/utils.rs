@@ -1,5 +1,5 @@
 use crate::error::CliError;
-use crate::utils::http::{call_momento_http_api_raw, MomentoHttpData};
+use crate::utils::http::{call_momento_http_api_raw, encode_path_segment, MomentoHttpData};
 
 use momento::functions::{
     CurrentFunctionVersion, FunctionMetricsConfig, FunctionMetricsConfigChange, WasmSource,
@@ -133,6 +133,9 @@ pub fn build_invocation_path(
     function_name: String,
     path: Option<String>,
 ) -> Result<String, CliError> {
+    let cache_name = encode_path_segment(&cache_name)?;
+    let function_name = encode_path_segment(&function_name)?;
+    // `path` is left as given, since it may contain several segments and a query string
     let path = match path {
         None => format!("{cache_name}/{function_name}"),
         Some(path) => {
@@ -186,5 +189,32 @@ impl From<InvalidHeaderValue> for CliError {
     fn from(e: InvalidHeaderValue) -> Self {
         CliError::new(format!("Header Value: {e}"))
             .with_details(format!("reqwest {e:#?} error while parsing headers: {e}"))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_build_invocation_path_encodes_names() {
+        assert_eq!(
+            build_invocation_path("my/cache".to_string(), "my?function".to_string(), None)
+                .expect("should be valid path"),
+            "my%2Fcache/my%3Ffunction"
+        );
+    }
+
+    #[test]
+    fn test_build_invocation_path_preserves_custom_path() {
+        assert_eq!(
+            build_invocation_path(
+                "my/cache".to_string(),
+                "my-function".to_string(),
+                Some("/my/path?someKey=someValue".to_string())
+            )
+            .expect("should be valid path"),
+            "my%2Fcache/my-function/my/path?someKey=someValue"
+        );
     }
 }
