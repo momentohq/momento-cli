@@ -2,9 +2,7 @@ use crate::error::CliError;
 use crate::utils::http::{
     call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
 };
-use momento_cli_opts::object_store::{
-    S3_PERSISTENCE_CREATE_ARGS_TEXT, S3_PERSISTENCE_UPDATE_ARGS_TEXT,
-};
+use momento_cli_opts::object_store::S3_PERSISTENCE_CREATE_ARGS_TEXT;
 
 use http::Method;
 use serde::{Deserialize, Serialize};
@@ -90,68 +88,51 @@ pub fn determine_persistence_create(
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-pub fn determine_persistence_update(
+pub fn determine_s3_persistence_update(
     s3_bucket: Option<String>,
     s3_region: Option<String>,
     s3_prefix: Option<String>,
     remove_s3_prefix: bool,
     s3_role_arn: Option<String>,
     remove_s3_role_arn: bool,
-    disable_persistence: bool,
     defaults: ObjectStorePersistence,
-) -> Result<Option<ObjectStorePersistence>, CliError> {
-    let has_s3_field = s3_bucket.is_some()
-        || s3_region.is_some()
-        || s3_prefix.is_some()
-        || remove_s3_prefix
-        || s3_role_arn.is_some()
-        || remove_s3_role_arn;
-    match (has_s3_field, disable_persistence) {
-        (false, false) => Ok(None), // no change
-        (true, false) => match defaults {
-            ObjectStorePersistence::S3 {
-                bucket: default_bucket,
-                region: default_region,
-                prefix: default_prefix,
-                role_arn: default_role_arn,
-            } => Ok(Some(ObjectStorePersistence::S3 {
-                bucket: s3_bucket.unwrap_or(default_bucket),
-                region: s3_region.unwrap_or(default_region),
-                prefix: if remove_s3_prefix {
-                    String::new()
-                } else {
-                    s3_prefix.unwrap_or(default_prefix)
-                },
-                role_arn: if remove_s3_role_arn {
-                    None
-                } else {
-                    s3_role_arn.or(default_role_arn)
-                },
-            })),
-            ObjectStorePersistence::None => {
-                if let (Some(bucket), Some(region)) = (s3_bucket, s3_region) {
-                    Ok(Some(ObjectStorePersistence::S3 {
-                        bucket,
-                        region,
-                        prefix: s3_prefix.unwrap_or_default(),
-                        role_arn: s3_role_arn,
-                    }))
-                } else {
-                    Err(CliError::new(format!(
-                        "Missing argument(s).\n\n\
-                         To enable S3 persistence, specify all of:\n{S3_PERSISTENCE_CREATE_ARGS_TEXT}\n\n\
-                         To disable persistence, use this flag:\n--disable-persistence",
-                    )))
-                }
+) -> Result<ObjectStorePersistence, CliError> {
+    match defaults {
+        ObjectStorePersistence::S3 {
+            bucket: default_bucket,
+            region: default_region,
+            prefix: default_prefix,
+            role_arn: default_role_arn,
+        } => Ok(ObjectStorePersistence::S3 {
+            bucket: s3_bucket.unwrap_or(default_bucket),
+            region: s3_region.unwrap_or(default_region),
+            prefix: if remove_s3_prefix {
+                String::new()
+            } else {
+                s3_prefix.unwrap_or(default_prefix)
+            },
+            role_arn: if remove_s3_role_arn {
+                None
+            } else {
+                s3_role_arn.or(default_role_arn)
+            },
+        }),
+        ObjectStorePersistence::None => {
+            if let (Some(bucket), Some(region)) = (s3_bucket, s3_region) {
+                Ok(ObjectStorePersistence::S3 {
+                    bucket,
+                    region,
+                    prefix: s3_prefix.unwrap_or_default(),
+                    role_arn: s3_role_arn,
+                })
+            } else {
+                Err(CliError::new(format!(
+                    "Missing argument(s).\n\n\
+                     To enable S3 persistence, specify all of:\n{S3_PERSISTENCE_CREATE_ARGS_TEXT}\n\n\
+                     To disable persistence, use this flag:\n--disable-persistence",
+                )))
             }
-        },
-        (false, true) => Ok(Some(ObjectStorePersistence::None)),
-        (true, true) => Err(CliError::new(format!(
-            "Conflicting arguments.\n\n\
-             To update S3 persistence, specify one or more of:\n{S3_PERSISTENCE_UPDATE_ARGS_TEXT}\n\n\
-             To disable persistence, use this flag:\n--disable-persistence",
-        ))),
+        }
     }
 }
 
@@ -358,14 +339,13 @@ mod tests {
     // Merging updates //
 
     #[test]
-    fn test_determine_persistence_update_falls_back_to_defaults() {
-        let update = determine_persistence_update(
+    fn test_determine_s3_persistence_update_falls_back_to_defaults() {
+        let update = determine_s3_persistence_update(
             None,
             Some("us-new-1".to_string()),
             Some("new".to_string()),
             false,
             None,
-            false,
             false,
             ObjectStorePersistence::S3 {
                 bucket: "my-bucket-old".to_string(),
@@ -376,12 +356,12 @@ mod tests {
         )
         .expect("update should succeed");
 
-        let Some(ObjectStorePersistence::S3 {
+        let ObjectStorePersistence::S3 {
             bucket,
             region,
             prefix,
             role_arn,
-        }) = update
+        } = update
         else {
             panic!("expected S3 persistence, got {:?}", update);
         };
@@ -396,15 +376,14 @@ mod tests {
     }
 
     #[test]
-    fn test_determine_persistence_update_replaces_role_arn() {
+    fn test_determine_s3_persistence_update_replaces_role_arn() {
         let new_arn = "arn:aws:iam::123456789012:role/new";
-        let update = determine_persistence_update(
+        let update = determine_s3_persistence_update(
             None,
             None,
             None,
             false,
             Some(new_arn.to_string()),
-            false,
             false,
             ObjectStorePersistence::S3 {
                 bucket: "my-bucket-old".to_string(),
@@ -415,12 +394,12 @@ mod tests {
         )
         .expect("update should succeed");
 
-        let Some(ObjectStorePersistence::S3 {
+        let ObjectStorePersistence::S3 {
             bucket,
             region,
             prefix,
             role_arn,
-        }) = update
+        } = update
         else {
             panic!("expected S3 persistence, got {:?}", update);
         };
@@ -435,14 +414,13 @@ mod tests {
     }
 
     #[test]
-    fn test_determine_persistence_update_removes_prefix() {
-        let update = determine_persistence_update(
+    fn test_determine_s3_persistence_update_removes_prefix() {
+        let update = determine_s3_persistence_update(
             None,
             None,
             None,
             true,
             None,
-            false,
             false,
             ObjectStorePersistence::S3 {
                 bucket: "my-bucket-old".to_string(),
@@ -453,12 +431,12 @@ mod tests {
         )
         .expect("update should succeed");
 
-        let Some(ObjectStorePersistence::S3 {
+        let ObjectStorePersistence::S3 {
             bucket,
             region,
             prefix,
             role_arn,
-        }) = update
+        } = update
         else {
             panic!("expected S3 persistence, got {:?}", update);
         };
@@ -473,15 +451,14 @@ mod tests {
     }
 
     #[test]
-    fn test_determine_persistence_update_removes_role_arn() {
-        let update = determine_persistence_update(
+    fn test_determine_s3_persistence_update_removes_role_arn() {
+        let update = determine_s3_persistence_update(
             None,
             None,
             None,
             false,
             None,
             true,
-            false,
             ObjectStorePersistence::S3 {
                 bucket: "my-bucket-old".to_string(),
                 region: "us-old-1".to_string(),
@@ -491,12 +468,12 @@ mod tests {
         )
         .expect("update should succeed");
 
-        let Some(ObjectStorePersistence::S3 {
+        let ObjectStorePersistence::S3 {
             bucket,
             region,
             prefix,
             role_arn,
-        }) = update
+        } = update
         else {
             panic!("expected S3 persistence, got {:?}", update);
         };
@@ -507,52 +484,49 @@ mod tests {
     }
 
     #[test]
-    fn test_determine_persistence_update_requires_all_fields_to_enable_s3() {
-        assert!(determine_persistence_update(
+    fn test_determine_s3_persistence_update_requires_all_fields_to_enable_s3() {
+        assert!(determine_s3_persistence_update(
             None,
             Some("us-new-1".to_string()),
             Some("new".to_string()),
             false,
             None,
             false,
-            false,
             ObjectStorePersistence::None,
         )
         .is_err());
 
-        assert!(determine_persistence_update(
+        assert!(determine_s3_persistence_update(
             None,
             None,
             None,
             false,
             None,
             true,
-            false,
             ObjectStorePersistence::None,
         )
         .is_err());
     }
 
     #[test]
-    fn test_determine_persistence_update_enables_s3() {
-        let update = determine_persistence_update(
+    fn test_determine_s3_persistence_update_enables_s3() {
+        let update = determine_s3_persistence_update(
             Some("my-bucket-new".to_string()),
             Some("us-new-1".to_string()),
             None,
             false,
             None,
             false,
-            false,
             ObjectStorePersistence::None,
         )
         .expect("update should succeed");
 
-        let Some(ObjectStorePersistence::S3 {
+        let ObjectStorePersistence::S3 {
             bucket,
             region,
             prefix,
             role_arn,
-        }) = update
+        } = update
         else {
             panic!("expected S3 persistence, got {:?}", update);
         };

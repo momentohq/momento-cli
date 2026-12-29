@@ -7,7 +7,9 @@ use crate::utils::user::get_creds_for_profile;
 use momento_cli_opts::object_store::S3_PERSISTENCE_UPDATE_ARGS_TEXT;
 
 use store_cli::*;
-use utils::{determine_persistence_create, determine_persistence_update};
+use utils::{
+    determine_persistence_create, determine_s3_persistence_update, ObjectStorePersistence,
+};
 
 pub async fn run(
     api_key: Option<String>,
@@ -63,15 +65,13 @@ pub async fn run(
             remove_s3_role_arn,
             disable_persistence,
         } => {
-            if cache_ttl_millis.is_none()
-                && s3_bucket.is_none()
-                && s3_region.is_none()
-                && s3_prefix.is_none()
-                && !remove_s3_prefix
-                && s3_role_arn.is_none()
-                && !remove_s3_role_arn
-                && !disable_persistence
-            {
+            let has_s3_option = s3_bucket.is_some()
+                || s3_region.is_some()
+                || s3_prefix.is_some()
+                || remove_s3_prefix
+                || s3_role_arn.is_some()
+                || remove_s3_role_arn;
+            if cache_ttl_millis.is_none() && !has_s3_option && !disable_persistence {
                 return Err(CliError::new(format!(
                     "Missing argument(s).\
                      \n\n\n    You must update your object store's persistence:\
@@ -81,18 +81,30 @@ pub async fn run(
                      \n\n--cache-ttl-millis",
                 )));
             }
-            let existing_store =
-                fetch_store(api_endpoint.clone(), auth_token.clone(), name.clone()).await?;
-            let persistence_update = determine_persistence_update(
-                s3_bucket,
-                s3_region,
-                s3_prefix,
-                remove_s3_prefix,
-                s3_role_arn,
-                remove_s3_role_arn,
-                disable_persistence,
-                existing_store.persistence,
-            )?;
+            let persistence_update = match (has_s3_option, disable_persistence) {
+                (false, false) => None, // no change
+                (false, true) => Some(ObjectStorePersistence::None),
+                (true, false) => {
+                    let existing_store =
+                        fetch_store(api_endpoint.clone(), auth_token.clone(), name.clone()).await?;
+                    Some(determine_s3_persistence_update(
+                        s3_bucket,
+                        s3_region,
+                        s3_prefix,
+                        remove_s3_prefix,
+                        s3_role_arn,
+                        remove_s3_role_arn,
+                        existing_store.persistence,
+                    )?)
+                }
+                (true, true) => {
+                    return Err(CliError::new(format!(
+                        "Conflicting arguments.\n\n\
+                         To update S3 persistence, specify one or more of:\n{S3_PERSISTENCE_UPDATE_ARGS_TEXT}\n\n\
+                         To disable persistence, use this flag:\n--disable-persistence",
+                    )));
+                }
+            };
             update_store(
                 api_endpoint,
                 auth_token,
