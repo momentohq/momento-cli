@@ -48,7 +48,7 @@ pub async fn get_status(
     auth_token: String,
     name: String,
 ) -> Result<(), CliError> {
-    match call_pool_get_api(endpoint, auth_token, name, None).await? {
+    match call_pool_get_api(endpoint, auth_token, name).await? {
         Parsed(pool) => console_data!("{}", pool.status),
         Unparseable(response_text) => {
             if response_text.is_empty() {
@@ -66,7 +66,7 @@ pub async fn describe_pool(
     auth_token: String,
     name: String,
 ) -> Result<(), CliError> {
-    match call_pool_get_api(endpoint, auth_token, name, None).await? {
+    match call_pool_get_api(endpoint, auth_token, name).await? {
         Parsed(pool) => {
             console_data!("Your capacity pool:\n\n{pool}");
         }
@@ -87,7 +87,7 @@ pub async fn fetch_pool(
     auth_token: String,
     name: String,
 ) -> Result<CapacityPoolResponse, CliError> {
-    match call_pool_get_api(endpoint, auth_token, name.clone(), None).await? {
+    match call_pool_get_api(endpoint, auth_token, name.clone()).await? {
         Parsed(pool) => Ok(pool),
         Unparseable(response_text) => Err(CliError::new(format!(
             "Couldn't read the current details of capacity pool {name}"

@@ -351,11 +351,10 @@ pub async fn call_pool_get_api(
     endpoint: String,
     auth_token: String,
     pool_name: String,
-    data: Option<serde_json::Value>,
 ) -> Result<MomentoHttpResponse<CapacityPoolResponse>, CliError> {
     // Parse as a pool first, so the --verbose log gives a detailed parse error.
     let response =
-        call_pool_api(Method::GET, endpoint, auth_token, pool_name.clone(), data).await?;
+        call_pool_api(Method::GET, endpoint, auth_token, pool_name.clone(), None).await?;
     reject_discover_response(&response, &pool_name, "capacity pool", "pool")?;
     Ok(response)
 }
