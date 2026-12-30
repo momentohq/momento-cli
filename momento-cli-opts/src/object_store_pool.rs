@@ -13,23 +13,6 @@ pub const FLEX_POOL_CREATE_ARGS_TEXT: &str =
 pub const FLEX_POOL_UPDATE_ARGS_TEXT: &str =
     "--capacity-gib\n--replicas-per-shard\n--zones\n(optionally:) --family or --default-family";
 
-pub fn validate_object_store_pool_name(s: &str) -> Result<String, String> {
-    if s.is_empty() {
-        return Err("pool name cannot be empty".to_string());
-    }
-    // Note 2026-12-09: /metrics is not yet implemented, but still reserve it here for the future:
-    let api_paths = ["families", "instance_types", "metrics"];
-    if api_paths.contains(&s) {
-        // Gives a nicer error for e.g.:
-        // `pool describe -n families` (GET /object_store_pool/families lists the available flex-mode families)
-        // `pool create -n families` (405 Method Not Allowed)
-        return Err(format!(
-            "\"{s}\" is a reserved keyword and cannot be used as an object store pool name"
-        ));
-    }
-    Ok(s.to_string())
-}
-
 #[derive(Debug, Parser, Clone)]
 pub enum ObjectStorePoolCommand {
     #[command(about = "Create a Momento object store pool")]
@@ -37,7 +20,7 @@ pub enum ObjectStorePoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_object_store_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the object store pool you want to create",
             value_name = "POOL"
         )]
@@ -95,7 +78,7 @@ pub enum ObjectStorePoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_object_store_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the object store pool you want to get the status of",
             value_name = "POOL"
         )]
@@ -107,7 +90,7 @@ pub enum ObjectStorePoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_object_store_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the object store pool you want to describe",
             value_name = "POOL",
         )]
@@ -126,7 +109,7 @@ pub enum ObjectStorePoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_object_store_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the object store pool you want to update",
             value_name = "POOL",
         )]
@@ -204,7 +187,7 @@ pub enum ObjectStorePoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_object_store_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the object store pool you want to delete",
             value_name = "POOL",
         )]

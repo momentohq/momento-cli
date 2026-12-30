@@ -4,9 +4,9 @@ use crate::utils::{
         call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
     },
     pool::{
-        pinned, CapacityBounds, DiscoverFamiliesResponse, DiscoverInstanceTypesResponse,
-        FlexAllocation, FlexProvisioning, PoolDiagnostics, PoolFamilyUpdate, PoolProvisioningMode,
-        ReplicationBounds,
+        pinned, reject_discover_response, CapacityBounds, DiscoverFamiliesResponse,
+        DiscoverInstanceTypesResponse, FlexAllocation, FlexProvisioning, PoolDiagnostics,
+        PoolFamilyUpdate, PoolProvisioningMode, ReplicationBounds,
     },
 };
 use momento_cli_opts::{
@@ -268,6 +268,24 @@ pub async fn call_pool_api(
         data.map(MomentoHttpData::Json),
     )
     .await
+}
+
+pub async fn call_pool_get_api(
+    endpoint: String,
+    auth_token: String,
+    pool_name: String,
+    data: Option<serde_json::Value>,
+) -> Result<MomentoHttpResponse<ObjectStorePoolResponse>, CliError> {
+    // Parse as a pool first, so the --verbose log gives a detailed parse error.
+    let response =
+        call_pool_api(Method::GET, endpoint, auth_token, pool_name.clone(), data).await?;
+    reject_discover_response(
+        &response,
+        &pool_name,
+        "object store pool",
+        "object-store-pool",
+    )?;
+    Ok(response)
 }
 
 pub async fn call_pool_delete_api(
