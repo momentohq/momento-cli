@@ -4,8 +4,9 @@ use crate::utils::{
         call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
     },
     pool::{
-        pinned, CapacityBounds, FlexAllocation, FlexProvisioning, PoolDiagnostics,
-        PoolFamilyResponse, PoolFamilyUpdate, ReplicationBounds,
+        pinned, CapacityBounds, DiscoverFamiliesResponse, DiscoverInstanceTypesResponse,
+        FlexAllocation, FlexProvisioning, PoolDiagnostics, PoolFamilyUpdate, PoolProvisioningMode,
+        ReplicationBounds,
     },
 };
 use momento_cli_opts::{
@@ -32,17 +33,11 @@ pub enum ObjectStorePoolProvisioning {
     Flex(FlexProvisioning),
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum ObjectStorePoolProvisioningMode {
-    Cluster,
-    Flex,
-}
-
 impl ObjectStorePoolProvisioning {
-    pub fn mode(&self) -> ObjectStorePoolProvisioningMode {
+    pub fn mode(&self) -> PoolProvisioningMode {
         match self {
-            ObjectStorePoolProvisioning::Cluster { .. } => ObjectStorePoolProvisioningMode::Cluster,
-            ObjectStorePoolProvisioning::Flex(_) => ObjectStorePoolProvisioningMode::Flex,
+            ObjectStorePoolProvisioning::Cluster { .. } => PoolProvisioningMode::Cluster,
+            ObjectStorePoolProvisioning::Flex(_) => PoolProvisioningMode::Flex,
         }
     }
 }
@@ -125,16 +120,6 @@ pub struct ListObjectStorePoolsResponse {
     pub object_store_pools: Vec<ObjectStorePoolResponse>,
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct DiscoverFamiliesResponse {
-    pub families: Vec<PoolFamilyResponse>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct DiscoverInstanceTypesResponse {
-    pub instance_types: Vec<String>,
-}
-
 /// A create-argument error, followed by what each mode needs.
 fn create_args_error(reason: &str) -> CliError {
     CliError::new(format!(
@@ -207,7 +192,7 @@ fn flex_provisioning_create(
 }
 
 pub fn determine_provisioning_update(
-    mode: ObjectStorePoolProvisioningMode,
+    mode: PoolProvisioningMode,
     instance_type: Option<String>,
     shard_count: Option<u32>,
     replicas_per_shard: Option<Bounds>,
@@ -222,7 +207,7 @@ pub fn determine_provisioning_update(
         return Ok(None);
     }
     let update = match mode {
-        ObjectStorePoolProvisioningMode::Cluster if !has_flex_field => {
+        PoolProvisioningMode::Cluster if !has_flex_field => {
             let replicas_per_shard = replicas_per_shard.map(pinned).transpose()?;
             ObjectStorePoolProvisioningUpdate::Cluster {
                 instance_type,
@@ -231,7 +216,7 @@ pub fn determine_provisioning_update(
                 zones,
             }
         }
-        ObjectStorePoolProvisioningMode::Flex if !has_cluster_field => {
+        PoolProvisioningMode::Flex if !has_cluster_field => {
             ObjectStorePoolProvisioningUpdate::Flex {
                 capacity: capacity_gib.map(CapacityBounds::from),
                 replication: replicas_per_shard.map(ReplicationBounds::from),
@@ -239,13 +224,13 @@ pub fn determine_provisioning_update(
                 zones,
             }
         }
-        ObjectStorePoolProvisioningMode::Cluster => {
+        PoolProvisioningMode::Cluster => {
             return Err(CliError::new(format!(
                 "Conflicting arguments: This is a cluster-mode pool, but --capacity-gib and --(default-)family are only for flex-mode pools.\n\n\
                  For a cluster-mode pool, update one or more of:\n{CLUSTER_POOL_UPDATE_ARGS_TEXT}",
             )));
         }
-        ObjectStorePoolProvisioningMode::Flex => {
+        PoolProvisioningMode::Flex => {
             return Err(CliError::new(format!(
                 "Conflicting arguments: This is a flex-mode pool, but --instance-type and --shard-count are only for cluster-mode pools.\n\n\
                  For a flex-mode pool, specify one or more of:\n{FLEX_POOL_UPDATE_ARGS_TEXT}",
@@ -571,7 +556,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_in_cluster_mode_with_one_field() {
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             Some(5),
             None,
@@ -600,7 +585,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_in_cluster_mode_with_all_fields() {
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             Some("r7g.xlarge".to_string()),
             Some(3),
             Some(bounds(2, 2)),
@@ -629,7 +614,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_in_flex_mode_with_one_field() {
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             None,
@@ -659,7 +644,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_in_flex_mode_with_all_fields() {
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             Some(bounds(1, 3)),
@@ -693,7 +678,7 @@ mod tests {
         let zones = strings(["use1-az1", "use1-az2"]);
 
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             None,
             None,
@@ -708,7 +693,7 @@ mod tests {
         assert_eq!(zones, got);
 
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             None,
@@ -726,7 +711,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_with_only_replication() {
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             None,
             Some(bounds(2, 2)),
@@ -744,7 +729,7 @@ mod tests {
         assert_eq!(Some(2), replicas_per_shard);
 
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             Some(bounds(1, 3)),
@@ -764,7 +749,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_with_no_fields() {
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             None,
             None,
@@ -776,7 +761,7 @@ mod tests {
         assert!(update.is_none());
 
         let update = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Flex,
+            PoolProvisioningMode::Flex,
             None,
             None,
             None,
@@ -800,7 +785,7 @@ mod tests {
         ] {
             let case = format!("capacity_gib={capacity_gib:?} family={family:?}");
             let err = determine_provisioning_update(
-                ObjectStorePoolProvisioningMode::Cluster,
+                PoolProvisioningMode::Cluster,
                 None,
                 None,
                 None,
@@ -828,7 +813,7 @@ mod tests {
         ] {
             let case = format!("instance_type={instance_type:?} shard_count={shard_count:?}");
             let err = determine_provisioning_update(
-                ObjectStorePoolProvisioningMode::Flex,
+                PoolProvisioningMode::Flex,
                 instance_type,
                 shard_count,
                 None,
@@ -849,10 +834,7 @@ mod tests {
 
     #[test]
     fn test_determine_provisioning_update_rejects_conflicting_fields_in_either_mode() {
-        for mode in [
-            ObjectStorePoolProvisioningMode::Cluster,
-            ObjectStorePoolProvisioningMode::Flex,
-        ] {
+        for mode in [PoolProvisioningMode::Cluster, PoolProvisioningMode::Flex] {
             let case = format!("{mode:?} mode");
             let err = determine_provisioning_update(
                 mode,
@@ -879,7 +861,7 @@ mod tests {
     #[test]
     fn test_determine_provisioning_update_requires_pinned_replication_in_cluster_mode() {
         let err = determine_provisioning_update(
-            ObjectStorePoolProvisioningMode::Cluster,
+            PoolProvisioningMode::Cluster,
             None,
             None,
             Some(bounds(1, 3)),

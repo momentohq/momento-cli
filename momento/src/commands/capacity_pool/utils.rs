@@ -5,9 +5,9 @@ use crate::utils::{
     },
     metrics::CustomerMetricsConfig,
     pool::{
-        pinned, CapacityBounds, DiscoverFamiliesResponse, DiscoverInstanceTypesResponse,
-        FlexAllocation, FlexProvisioning, PoolDiagnostics, PoolFamilyUpdate, PoolProvisioningMode,
-        ReplicationBounds,
+        pinned, reject_discover_response, CapacityBounds, DiscoverFamiliesResponse,
+        DiscoverInstanceTypesResponse, FlexAllocation, FlexProvisioning, PoolDiagnostics,
+        PoolFamilyUpdate, PoolProvisioningMode, ReplicationBounds,
     },
 };
 use momento_cli_opts::{
@@ -356,22 +356,7 @@ pub async fn call_pool_get_api(
     // Parse as a pool first, so the --verbose log gives a detailed parse error.
     let response =
         call_pool_api(Method::GET, endpoint, auth_token, pool_name.clone(), data).await?;
-    // Server's static routes for families, instance types, etc. overlap with the /<name> routes,
-    // so handle if those static routes respond:
-    if let MomentoHttpResponse::Unparseable(text) = &response {
-        let command = if serde_json::from_str::<DiscoverFamiliesResponse>(text).is_ok() {
-            Some("momento pool discover families")
-        } else if serde_json::from_str::<DiscoverInstanceTypesResponse>(text).is_ok() {
-            Some("momento pool discover instance-types")
-        } else {
-            None
-        };
-        if let Some(command) = command {
-            return Err(CliError::new(format!(
-                "'{pool_name}' is not a valid capacity pool name. Do you mean `{command}`?",
-            )));
-        }
-    }
+    reject_discover_response(&response, &pool_name, "capacity pool", "pool")?;
     Ok(response)
 }
 

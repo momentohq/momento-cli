@@ -1,7 +1,6 @@
 use super::utils::{
     call_pool_api, call_pool_delete_api, call_pool_families_api, call_pool_instance_types_api,
-    call_pool_list_api, missing_pool_update_args, DiscoverFamiliesResponse,
-    DiscoverInstanceTypesResponse, ListObjectStorePoolsResponse, ObjectStorePool,
+    call_pool_list_api, missing_pool_update_args, ListObjectStorePoolsResponse, ObjectStorePool,
     ObjectStorePoolProvisioning, ObjectStorePoolProvisioningUpdate, ObjectStorePoolResponse,
     ObjectStorePoolUpdate,
 };
@@ -12,6 +11,7 @@ use crate::utils::{
         unexpectedly_empty_success_from_api,
         MomentoHttpResponse::{Parsed, Unparseable},
     },
+    pool::{DiscoverFamiliesResponse, DiscoverInstanceTypesResponse},
 };
 
 use http::Method;

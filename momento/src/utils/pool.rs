@@ -1,6 +1,7 @@
 //! Shared structs & utils for capacity pools and object store pools:
 
 use crate::error::CliError;
+use crate::utils::http::MomentoHttpResponse;
 use momento_cli_opts::Bounds;
 
 use serde::{Deserialize, Serialize};
@@ -103,6 +104,30 @@ pub struct DiscoverFamiliesResponse {
 #[derive(Debug, Serialize, Deserialize)]
 pub struct DiscoverInstanceTypesResponse {
     pub instance_types: Vec<String>,
+}
+
+/// Server's static routes for families, instance types, etc. overlap with the /<name> routes,
+/// so return an error if one of those static routes responded.
+pub fn reject_discover_response<T>(
+    response: &MomentoHttpResponse<T>,
+    pool_name: &str,
+    pool_type: &str,
+    pool_command: &str,
+) -> Result<(), CliError> {
+    let MomentoHttpResponse::Unparseable(text) = response else {
+        return Ok(());
+    };
+    let subcommand = if serde_json::from_str::<DiscoverFamiliesResponse>(text).is_ok() {
+        "families"
+    } else if serde_json::from_str::<DiscoverInstanceTypesResponse>(text).is_ok() {
+        "instance-types"
+    } else {
+        return Ok(());
+    };
+    Err(CliError::new(format!(
+        "'{pool_name}' is not a valid {pool_type} name. \
+         Do you mean `momento {pool_command} discover {subcommand}`?"
+    )))
 }
 
 pub fn determine_family_update(
@@ -270,5 +295,58 @@ mod tests {
             ],
             diagnostics
         );
+    }
+
+    fn check_unparseable(text: &str, pool_name: &str) -> Result<(), CliError> {
+        let response = MomentoHttpResponse::<()>::Unparseable(text.to_string());
+        reject_discover_response(
+            &response,
+            pool_name,
+            "object store pool",
+            "object-store-pool",
+        )
+    }
+
+    #[test]
+    fn test_reject_discover_response_for_families() {
+        let family = json!({
+            "name": "foo",
+            "is_default": true,
+            "min_capacity_gib": 1,
+            "max_capacity_gib": 10,
+        });
+        for families in [json!([]), json!([family])] {
+            let text = json!({ "families": families }).to_string();
+            let err = check_unparseable(&text, "families")
+                .expect_err("families response should be rejected");
+            assert_eq!(
+                "'families' is not a valid object store pool name. \
+                 Do you mean `momento object-store-pool discover families`?",
+                err.msg
+            );
+        }
+    }
+
+    #[test]
+    fn test_reject_discover_response_for_instance_types() {
+        let err = check_unparseable(r#"{"instance_types": ["r7g.xlarge"]}"#, "instance_types")
+            .expect_err("instance types response should be rejected");
+        assert_eq!(
+            "'instance_types' is not a valid object store pool name. \
+             Do you mean `momento object-store-pool discover instance-types`?",
+            err.msg
+        );
+    }
+
+    #[test]
+    fn test_reject_discover_response_allows_other_responses() {
+        for text in ["", "not json", r#"{"name": "my-pool"}"#] {
+            assert!(
+                check_unparseable(text, "my-pool").is_ok(),
+                "should not reject {text:?}"
+            );
+        }
+        let parsed = MomentoHttpResponse::Parsed(());
+        assert!(reject_discover_response(&parsed, "my-pool", "capacity pool", "pool").is_ok());
     }
 }
