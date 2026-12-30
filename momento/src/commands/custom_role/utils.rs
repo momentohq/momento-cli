@@ -1,5 +1,5 @@
-use crate::commands::utils::{call_momento_http_api, MomentoHttpData, MomentoHttpResponse};
 use crate::error::CliError;
+use crate::utils::http::{call_momento_http_api, MomentoHttpData, MomentoHttpResponse};
 
 use http::Method;
 use log::warn;

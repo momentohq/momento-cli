@@ -1,8 +1,11 @@
 use super::utils::{call_database_api, call_database_delete_api, call_database_list_api, Database};
 use crate::commands::database::utils::{print_valkey_cli_sample, ListDatabasesResponse};
-use crate::commands::utils::{
-    unexpectedly_empty_success_from_api, CustomerMetricsConfig,
-    MomentoHttpResponse::{Parsed, Unparseable},
+use crate::utils::{
+    http::{
+        unexpectedly_empty_success_from_api,
+        MomentoHttpResponse::{Parsed, Unparseable},
+    },
+    metrics::CustomerMetricsConfig,
 };
 use crate::{error::CliError, utils::console::console_data};
 

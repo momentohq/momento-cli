@@ -8,11 +8,13 @@ use super::utils::{
 };
 use crate::commands::api_key::utils::RefreshApiKeyRequest;
 use crate::commands::custom_role::utils::call_role_describe_api;
-use crate::commands::utils::{
-    unexpectedly_empty_success_from_api,
-    MomentoHttpResponse::{Parsed, Unparseable},
+use crate::utils::{
+    file::prompt_user_for_input,
+    http::{
+        unexpectedly_empty_success_from_api,
+        MomentoHttpResponse::{Parsed, Unparseable},
+    },
 };
-use crate::utils::file::prompt_user_for_input;
 use crate::{error::CliError, utils::console::console_data};
 
 pub async fn create_key(

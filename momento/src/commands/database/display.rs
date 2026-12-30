@@ -27,7 +27,7 @@ impl fmt::Display for DatabaseResponse {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::utils::CustomerMetricsConfig;
+    use crate::utils::metrics::CustomerMetricsConfig;
 
     fn snapshot_settings() -> insta::Settings {
         let mut settings = insta::Settings::clone_current();

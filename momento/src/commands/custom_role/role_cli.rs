@@ -3,12 +3,15 @@ use super::utils::{
     call_role_update_api, determine_role, determine_role_permissions, determine_role_update,
     CustomRole, DeleteCustomRoleResponse, DeleteStatus, ListCustomRolesResponse, RoleSelector,
 };
-use crate::commands::utils::{
-    unexpectedly_empty_success_from_api,
-    MomentoHttpResponse::{Parsed, Unparseable},
+use crate::error::CliError;
+use crate::utils::{
+    console::console_data,
+    file::prompt_user_for_input,
+    http::{
+        unexpectedly_empty_success_from_api,
+        MomentoHttpResponse::{Parsed, Unparseable},
+    },
 };
-use crate::utils::file::prompt_user_for_input;
-use crate::{error::CliError, utils::console::console_data};
 
 pub async fn create_role(
     endpoint: String,

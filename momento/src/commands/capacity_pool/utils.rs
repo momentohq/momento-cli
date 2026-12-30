@@ -1,8 +1,10 @@
-use crate::commands::utils::{
-    call_momento_http_api, call_momento_http_api_raw, CustomerMetricsConfig, MomentoHttpData,
-    MomentoHttpResponse,
-};
 use crate::error::CliError;
+use crate::utils::{
+    http::{
+        call_momento_http_api, call_momento_http_api_raw, MomentoHttpData, MomentoHttpResponse,
+    },
+    metrics::CustomerMetricsConfig,
+};
 use momento_cli_opts::{
     Bounds, CLUSTER_POOL_CREATE_ARGS_TEXT, CLUSTER_POOL_UPDATE_ARGS_TEXT,
     FLEX_POOL_CREATE_ARGS_TEXT, FLEX_POOL_UPDATE_ARGS_TEXT,
