@@ -13,22 +13,6 @@ pub const FLEX_POOL_CREATE_ARGS_TEXT: &str =
 pub const FLEX_POOL_UPDATE_ARGS_TEXT: &str =
     "--capacity-gib\n--replicas-per-shard\n--zones\n(optionally:) --family or --default-family";
 
-fn validate_capacity_pool_name(s: &str) -> Result<String, String> {
-    if s.is_empty() {
-        return Err("pool name cannot be empty".to_string());
-    }
-    let api_paths = ["families", "instance_types", "metrics"];
-    if api_paths.contains(&s) {
-        // Gives a nicer error for e.g.:
-        // `pool describe -n families` (GET /capacity_pool/families lists the available flex-mode families)
-        // `pool create -n families` (405 Method Not Allowed)
-        return Err(format!(
-            "\"{s}\" is a reserved keyword and cannot be used as a capacity pool name"
-        ));
-    }
-    Ok(s.to_string())
-}
-
 #[derive(Debug, Parser, Clone)]
 pub enum CapacityPoolCommand {
     #[command(about = "Create a Momento capacity pool")]
@@ -36,7 +20,7 @@ pub enum CapacityPoolCommand {
         #[arg(
             long,
             short = 'n',
-            value_parser = validate_capacity_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the capacity pool you want to create",
             value_name = "POOL"
         )]
@@ -125,7 +109,7 @@ pub enum CapacityPoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_capacity_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the capacity pool you want to get the status of",
             value_name = "POOL"
         )]
@@ -137,7 +121,7 @@ pub enum CapacityPoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_capacity_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the capacity pool you want to describe",
             value_name = "POOL"
         )]
@@ -149,7 +133,7 @@ pub enum CapacityPoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_capacity_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the capacity pool you want to update",
             value_name = "POOL"
         )]
@@ -269,7 +253,7 @@ pub enum CapacityPoolCommand {
         #[arg(
             long,
             short,
-            value_parser = validate_capacity_pool_name,
+            value_parser = NonEmptyStringValueParser::new(),
             help = "Name of the capacity pool you want to delete",
             value_name = "POOL"
         )]
