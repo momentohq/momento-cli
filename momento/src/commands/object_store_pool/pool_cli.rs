@@ -146,7 +146,7 @@ pub async fn list_pools(endpoint: String, auth_token: String) -> Result<(), CliE
         }
         Unparseable(response_text) => {
             if response_text.is_empty() {
-                // If truly an empty list, we'd have received `capacity_pools: []`
+                // If truly an empty list, we'd have received `object_store_pools: []`
                 return Err(unexpectedly_empty_success_from_api());
             } else {
                 console_data!("Couldn't parse list of object store pools:\n\n{response_text}");
