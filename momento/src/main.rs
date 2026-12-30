@@ -5,7 +5,7 @@ use env_logger::Env;
 use error::CliError;
 use log::{error, warn, LevelFilter};
 use momento::MomentoError;
-use momento_cli_opts::PreviewCommand;
+use momento_cli_opts::{CloudLinterArgs, PreviewCommand};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use crate::utils::console::console_info;
@@ -70,7 +70,7 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                      Please use `momento database` without the `preview`.",
                 ))
             }
-            PreviewCommand::CloudLinter {
+            PreviewCommand::CloudLinter(CloudLinterArgs {
                 region,
                 enable_ddb_ttl_check,
                 resource,
@@ -80,7 +80,7 @@ async fn run_momento_command(args: momento_cli_opts::Momento) -> Result<(), CliE
                 enable_api_gateway,
                 metric_start_date,
                 metric_end_date,
-            } => {
+            }) => {
                 commands::cloud_linter::linter_cli::run_cloud_linter(
                     region,
                     enable_ddb_ttl_check,

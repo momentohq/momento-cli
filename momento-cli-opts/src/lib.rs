@@ -6,6 +6,7 @@ mod account;
 mod api_key;
 mod cache;
 mod capacity_pool;
+mod cloud_linter;
 mod custom_role;
 mod database;
 mod function;
@@ -14,15 +15,13 @@ pub use account::AccountCommand;
 pub use api_key::{ApiKeyCommand, AuthenticatedApiKeyCommand};
 pub use cache::CacheCommand;
 pub use capacity_pool::{CapacityPoolCommand, CapacityPoolDiscoverCommand};
+pub use cloud_linter::{CloudLinterArgs, CloudLinterResources};
 pub use custom_role::CustomRoleCommand;
 pub use database::DatabaseCommand;
 pub use function::FunctionCommand;
 pub use topic::TopicCommand;
 
 mod utils;
-use chrono::NaiveDate;
-use utils::parse_date;
-
 pub use capacity_pool::{
     CLUSTER_POOL_CREATE_ARGS_TEXT, CLUSTER_POOL_UPDATE_ARGS_TEXT, FLEX_POOL_CREATE_ARGS_TEXT,
     FLEX_POOL_UPDATE_ARGS_TEXT,
@@ -259,54 +258,7 @@ This command will be used to fetch information about your Elasticache clusters a
 to help find opportunities for optimizations with Momento.
 "
     )]
-    CloudLinter {
-        #[arg(long, short, help = "The AWS region to examine")]
-        region: String,
-        #[arg(
-            long = "enable-ddb-ttl-check",
-            help = "Opt in to check whether ddb tables have ttl enabled. If there are lots of tables, this could slow down data collection"
-        )]
-        enable_ddb_ttl_check: bool,
-        #[arg(
-            long = "enable-gsi",
-            help = "Opt in to check metrics on dynamodb gsi's. If there are lots of tables with gsi's, this could slow down data collection"
-        )]
-        enable_gsi: bool,
-        #[arg(
-            long = "enable-s3",
-            help = "Opt in to check metrics on s3. If there are lots of s3 buckets, this could slow down data collection"
-        )]
-        enable_s3: bool,
-        #[arg(
-            long = "enable-api-gateway",
-            help = "Opt in to check metrics on API Gateway"
-        )]
-        enable_api_gateway: bool,
-        #[arg(
-            value_enum,
-            long = "resource",
-            help = "Pass in a specific resource type to only collect data on that resource. Example: --resource dynamo"
-        )]
-        resource: Option<CloudLinterResources>,
-        #[arg(
-            long = "metric-collection-rate",
-            help = "tps at which to invoke the aws `get-metric-data` api",
-            default_value = "10"
-        )]
-        metric_collection_rate: u32,
-        #[arg(
-            long = "start-date",
-            value_parser = parse_date,
-            help = "The inclusive UTC start date of the metric collection period (YYYY-MM-DD) [default: end date - 30 days]"
-        )]
-        metric_start_date: Option<NaiveDate>,
-        #[arg(
-            long = "end-date",
-            value_parser = parse_date,
-            help = "The inclusive UTC end date of the metric collection period (YYYY-MM-DD) [default: the current date]"
-        )]
-        metric_end_date: Option<NaiveDate>,
-    },
+    CloudLinter(CloudLinterArgs),
 
     #[command(
         about = "**PREVIEW** Interact with your Momento Functions",
@@ -359,16 +311,4 @@ https://github.com/momentohq/functions/"
 pub struct MovedCommandArgs {
     #[arg(trailing_var_arg = true, allow_hyphen_values = true, hide = true)]
     _ignored: Vec<String>,
-}
-
-#[derive(clap::ValueEnum, PartialEq, Eq, Debug, Clone, Copy)]
-pub enum CloudLinterResources {
-    ApiGateway,
-    S3,
-    Dynamo,
-    ElastiCache,
-    ElastiCacheRedis,
-    ElastiCacheMemcached,
-    ElastiCacheServerless,
-    ElastiCacheValkey,
 }
