@@ -36,7 +36,7 @@ pub enum ObjectStoreCommand {
             value_parser = parse_positive,
             help = "How long objects stay cached in the pool's memory (in milliseconds). \
                     With S3 persistence, reads after the TTL are served from the bucket; \
-                    without persistence, they're gone",
+                    without persistence, they're gone after the TTL, or sooner if the pool runs out of memory",
             value_name = "CACHE_TTL_MILLISECONDS"
         )]
         cache_ttl_millis: u64,
@@ -75,7 +75,7 @@ pub enum ObjectStoreCommand {
         #[arg(
             long,
             help = "Keep objects only in the pool's memory; they're lost \
-                    once their cache TTL expires or they're evicted",
+                    once their cache TTL passes, or sooner if the pool runs out of memory",
             default_value_t = false
         )]
         disable_persistence: bool,
