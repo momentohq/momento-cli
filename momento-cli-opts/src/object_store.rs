@@ -1,8 +1,6 @@
 use clap::builder::NonEmptyStringValueParser;
 use clap::Parser;
 
-use crate::utils::parse_positive;
-
 // For help text over in `momento` validation:
 pub const S3_PERSISTENCE_CREATE_ARGS_TEXT: &str =
     "--s3-bucket\n--s3-region\n(optionally:) --s3-prefix\n(optionally:) --s3-role-arn";
@@ -33,10 +31,9 @@ pub enum ObjectStoreCommand {
         #[arg(
             long,
             required = true,
-            value_parser = parse_positive,
-            help = "How long objects stay cached in the pool's memory (in milliseconds). \
-                    With S3 persistence, reads after the TTL are served from the bucket; \
-                    without persistence, they're gone after the TTL, or sooner if the pool runs out of memory",
+            help = "How long objects stay cached in the pool's memory after they're written, in milliseconds. \
+                    With S3 persistence, later reads are served from the bucket, and 0 means objects aren't cached. \
+                    With persistence disabled, objects are gone after this time, or sooner if the pool runs out of memory",
             value_name = "CACHE_TTL_MILLISECONDS"
         )]
         cache_ttl_millis: u64,
@@ -113,7 +110,6 @@ pub enum ObjectStoreCommand {
 
         #[arg(
             long,
-            value_parser = parse_positive,
             help = "New cache TTL in milliseconds; omit to leave unchanged",
             value_name = "CACHE_TTL_MILLISECONDS",
             group = "update-field"
