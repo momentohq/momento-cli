@@ -1,5 +1,5 @@
 ---
-source: momento/src/commands/capacity_pool/display.rs
+source: momento/src/utils/pool_display.rs
 expression: response.to_string()
 ---
 Family: hello_world

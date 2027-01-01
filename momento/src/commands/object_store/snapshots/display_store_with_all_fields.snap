@@ -1,0 +1,7 @@
+---
+source: momento/src/commands/object_store/display.rs
+expression: response.to_string()
+---
+Name: my store
+ID: db-5e6f7a8b
+Object Store Pool: my pool (osp-1a2b3c4d)

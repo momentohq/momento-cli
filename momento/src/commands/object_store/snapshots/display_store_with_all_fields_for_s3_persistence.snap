@@ -1,0 +1,13 @@
+---
+source: momento/src/commands/object_store/display.rs
+expression: response.to_string()
+---
+Name: my-store
+ID: os-5e6f7a8b
+Object Store Pool: my-pool (osp-1a2b3c4d)
+Cache TTL: 123 milliseconds
+S3 Persistence:
+- Bucket Name: my-bucket
+- AWS Region: us-east-1
+- Key Prefix: prod
+- IAM Role: arn:aws:iam::123456789012:role/my_object_store_persistence

@@ -1,11 +1,8 @@
 use super::utils::{
     build_pool_update_body, call_pool_api, call_pool_delete_api, call_pool_families_api,
     call_pool_get_api, call_pool_instance_types_api, call_pool_list_api, CapacityPool,
-    CapacityPoolProvisioning, CapacityPoolProvisioningMode, CapacityPoolProvisioningUpdate,
-    CapacityPoolResponse,
-};
-use crate::commands::capacity_pool::utils::{
-    DiscoverFamiliesResponse, DiscoverInstanceTypesResponse, ListCapacityPoolsResponse,
+    CapacityPoolProvisioning, CapacityPoolProvisioningUpdate, CapacityPoolResponse,
+    ListCapacityPoolsResponse,
 };
 use crate::error::CliError;
 use crate::utils::{
@@ -15,6 +12,7 @@ use crate::utils::{
         MomentoHttpResponse::{Parsed, Unparseable},
     },
     metrics::CustomerMetricsConfig,
+    pool::{DiscoverFamiliesResponse, DiscoverInstanceTypesResponse, PoolProvisioningMode},
 };
 
 use http::Method;
@@ -50,7 +48,7 @@ pub async fn get_status(
     auth_token: String,
     name: String,
 ) -> Result<(), CliError> {
-    match call_pool_get_api(endpoint, auth_token, name, None).await? {
+    match call_pool_get_api(endpoint, auth_token, name).await? {
         Parsed(pool) => console_data!("{}", pool.status),
         Unparseable(response_text) => {
             if response_text.is_empty() {
@@ -68,7 +66,7 @@ pub async fn describe_pool(
     auth_token: String,
     name: String,
 ) -> Result<(), CliError> {
-    match call_pool_get_api(endpoint, auth_token, name, None).await? {
+    match call_pool_get_api(endpoint, auth_token, name).await? {
         Parsed(pool) => {
             console_data!("Your capacity pool:\n\n{pool}");
         }
@@ -89,7 +87,7 @@ pub async fn fetch_pool(
     auth_token: String,
     name: String,
 ) -> Result<CapacityPoolResponse, CliError> {
-    match call_pool_get_api(endpoint, auth_token, name.clone(), None).await? {
+    match call_pool_get_api(endpoint, auth_token, name.clone()).await? {
         Parsed(pool) => Ok(pool),
         Unparseable(response_text) => Err(CliError::new(format!(
             "Couldn't read the current details of capacity pool {name}"
@@ -102,7 +100,7 @@ pub async fn update_pool(
     endpoint: String,
     auth_token: String,
     name: String,
-    provisioning_mode: CapacityPoolProvisioningMode,
+    provisioning_mode: PoolProvisioningMode,
     provisioning_update: Option<CapacityPoolProvisioningUpdate>,
     metrics_config: Option<CustomerMetricsConfig>,
 ) -> Result<(), CliError> {
@@ -202,7 +200,7 @@ pub async fn discover_instance_types(
                 console_data!("No instance types are available to you");
             } else {
                 console_data!(
-                    "For explicit-mode capacity pools, you can use these instance types:\n\n{}",
+                    "For cluster-mode capacity pools, you can use these instance types:\n\n{}",
                     instance_types.join("\n")
                 );
             }
