@@ -56,7 +56,7 @@ pub enum ObjectStoreCommand {
             long,
             value_parser = NonEmptyStringValueParser::new(),
             help = "Key prefix within the S3 bucket for this object store's objects, \
-                    e.g. `my-store` (Objects are stored as `<prefix>/<key>`); \
+                    e.g. `prod` (Objects are stored as `<prefix>/<key>`); \
                     omit to use the bucket root",
             value_name = "PREFIX"
         )]
@@ -136,7 +136,7 @@ pub enum ObjectStoreCommand {
         #[arg(
             long,
             value_parser = NonEmptyStringValueParser::new(),
-            help = "New key prefix within the S3 bucket, e.g. `my-store` \
+            help = "New key prefix within the S3 bucket, e.g. `prod` \
                    (Objects are stored as `<prefix>/<key>`); omit to leave unchanged",
             value_name = "PREFIX",
             group = "update-field"
